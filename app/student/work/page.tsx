@@ -36,7 +36,7 @@ export default async function StudentWorkPage() {
         <div className="studio-page-title-row">
           <h1 className="font-display">{t.student.workTitle}</h1>
           {nextPiece ? (
-            <Link href={`/student/work/${nextPiece.code}`} className="btn submit-jump">
+            <Link href={`/student/work/${nextPiece.code}`} className="btn submit-jump" prefetch={false}>
               {t.student.submitVideo}
             </Link>
           ) : null}
@@ -71,7 +71,7 @@ export default async function StudentWorkPage() {
                   {rows.map((row) => (
                     <tr key={row.id}>
                       <td>
-                        <Link href={`/student/work/${row.piece!.code}`} className="tap-target font-semibold">
+                        <Link href={`/student/work/${row.piece!.code}`} className="tap-target font-semibold" prefetch={false}>
                           {row.piece!.title}
                         </Link>
                         {row.goal ? <p className="text-xs text-ink-soft">{row.goal}</p> : null}
@@ -80,7 +80,7 @@ export default async function StudentWorkPage() {
                         {duePhrase(row.dueAt, locale, t.student.due) ?? ""}
                       </td>
                       <td>
-                        <Link href={`/student/work/${row.piece!.code}`} className="btn table-btn">
+                        <Link href={`/student/work/${row.piece!.code}`} className="btn table-btn" prefetch={false}>
                           {t.student.submitPiece}
                         </Link>
                       </td>

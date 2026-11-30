@@ -314,7 +314,7 @@ export function PracticeSession({
   return (
     <div className="practice-session">
       <header className="practice-session-bar">
-        <Link href={`/student/work/${code}`} className="btn btn-quiet">
+        <Link href={`/student/work/${code}`} className="btn btn-quiet" prefetch={false}>
           {t("exitPractice")}
         </Link>
         <div className="min-w-0">

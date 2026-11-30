@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
+import { attachVideoLoadGuard } from "@/components/student/media-load-guard";
 import { MediaLoadRetry } from "@/components/student/media-load-retry";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
@@ -42,6 +43,13 @@ export function LoopSpeedPlayer({ src, label, videoRef, compact = false }: Props
   }, [retryGen, loadFailed, nodeRef]);
 
   useEffect(() => {
+    if (loadFailed) return;
+    const video = nodeRef.current;
+    if (!video) return;
+    return attachVideoLoadGuard(video, () => setLoadFailed(true));
+  }, [src, retryGen, loadFailed, nodeRef]);
+
+  useEffect(() => {
     const video = nodeRef.current;
     if (video) video.playbackRate = speed;
   }, [speed, src, nodeRef]);
@@ -77,7 +85,6 @@ export function LoopSpeedPlayer({ src, label, videoRef, compact = false }: Props
             setLoopEnd(next);
             event.currentTarget.playbackRate = speed;
           }}
-          onError={() => setLoadFailed(true)}
         />
       )}
       {compact || loadFailed ? null : (

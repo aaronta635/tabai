@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { attachImageLoadGuard } from "@/components/student/media-load-guard";
 import { MediaLoadRetry } from "@/components/student/media-load-retry";
 
 export function PieceSheetImage({ src, className }: { src: string; className?: string }) {
   const t = useTranslations("student");
+  const imgRef = useRef<HTMLImageElement>(null);
   const [failed, setFailed] = useState(false);
   const [retryGen, setRetryGen] = useState(0);
 
@@ -13,6 +15,13 @@ export function PieceSheetImage({ src, className }: { src: string; className?: s
     setFailed(false);
     setRetryGen(0);
   }, [src]);
+
+  useEffect(() => {
+    if (failed) return;
+    const img = imgRef.current;
+    if (!img) return;
+    return attachImageLoadGuard(img, () => setFailed(true));
+  }, [src, retryGen, failed]);
 
   const handleRetry = () => {
     setFailed(false);
@@ -25,6 +34,6 @@ export function PieceSheetImage({ src, className }: { src: string; className?: s
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img key={`${src}:${retryGen}`} src={src} alt="" className={className} onError={() => setFailed(true)} />
+    <img key={`${src}:${retryGen}`} ref={imgRef} src={src} alt="" className={className} />
   );
 }

@@ -65,6 +65,11 @@ export async function loadPieceClassroom(code: string) {
     }),
   ]);
 
+  const mediaSignFailed = pieceMediaSignFailed(
+    { tutorial: tutorialPath, sheet: sheetPath, clip: clipPath },
+    { tutorial: tutorialUrl, sheet: sheetUrl, clip: clipUrl },
+  );
+
   return {
     piece,
     bound,
@@ -74,7 +79,23 @@ export async function loadPieceClassroom(code: string) {
     tutorialUrl,
     sheetUrl,
     clipUrl,
+    mediaSignFailed,
     sheetKind: sheetView(sheetPath ?? ""),
     sheetSync: parseSheetSync(readyModel?.sheetSyncJson),
   };
+}
+
+function storedMediaExpectsUrl(path: string | null) {
+  return Boolean(path && path !== "pending");
+}
+
+export function pieceMediaSignFailed(
+  paths: { tutorial: string | null; sheet: string | null; clip: string | null },
+  urls: { tutorial: string | null; sheet: string | null; clip: string | null },
+) {
+  return (
+    (storedMediaExpectsUrl(paths.tutorial) && !urls.tutorial) ||
+    (storedMediaExpectsUrl(paths.sheet) && !urls.sheet) ||
+    (storedMediaExpectsUrl(paths.clip) && !urls.clip)
+  );
 }

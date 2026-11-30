@@ -44,11 +44,15 @@ export async function createSignedUpload(path: string, upsert = false) {
 export const SIGNED_READ_TTL_SECONDS = 60 * 60;
 export const SIGNED_URL_CACHE_SECONDS = 45 * 60;
 
-export async function createSignedReadUrl(path: string, expiresIn = SIGNED_READ_TTL_SECONDS) {
+export async function createSignedReadUrl(
+  path: string,
+  expiresIn = SIGNED_READ_TTL_SECONDS,
+  waitMs = STORAGE_META_WAIT_MS,
+) {
   const { data, error } = await withServiceWait(
     supabaseAdmin().storage.from(MEDIA_BUCKET).createSignedUrl(path, expiresIn),
     "storage sign read",
-    STORAGE_META_WAIT_MS,
+    waitMs,
   );
   if (error || !data) {
     throw new Error(error?.message ?? "Could not create read URL");

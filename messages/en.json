@@ -163,6 +163,8 @@
     "nameRequired": "Enter a name.",
     "contactRequired": "Enter a Zalo number or Messenger link.",
     "reference": "Teacher's tutorial",
+    "mediaLoadFailed": "Couldn't load the tutorial or score.",
+    "mediaLoadRetry": "Try again",
     "sheet": "Score",
     "openSheet": "Open score",
     "homeHello": "Hello, {name}",

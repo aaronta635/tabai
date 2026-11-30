@@ -63,7 +63,11 @@ export default async function StudentSearchPage({
           <ul className="studio-panel divide-y divide-ink/10">
             {group.rows.map((row) => (
               <li key={`${row.href}:${row.label}`}>
-                <Link href={row.href} className="block px-4 py-3 font-semibold">
+                <Link
+                  href={row.href}
+                  className="block px-4 py-3 font-semibold"
+                  prefetch={row.href.startsWith("/student/classes/")}
+                >
                   {row.label}
                 </Link>
               </li>

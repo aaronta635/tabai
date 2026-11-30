@@ -53,7 +53,7 @@ export default async function StudentClassPage({ params }: { params: Promise<{ i
               duePrefix={t.student.due}
             />
           </div>
-          <Link href={`/student/work/${pieces[0].piece!.code}`} className="btn mt-4">
+          <Link href={`/student/work/${pieces[0].piece!.code}`} className="btn mt-4" prefetch={false}>
             {t.student.openPiece}
           </Link>
         </section>
@@ -76,7 +76,7 @@ export default async function StudentClassPage({ params }: { params: Promise<{ i
                 <tr key={row.id}>
                   <td>
                     {row.piece ? (
-                      <Link href={`/student/work/${row.piece.code}`} className="font-semibold">
+                      <Link href={`/student/work/${row.piece.code}`} className="font-semibold" prefetch={false}>
                         {row.piece.title}
                       </Link>
                     ) : (

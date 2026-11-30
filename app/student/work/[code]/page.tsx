@@ -10,6 +10,7 @@ import { senderName } from "@/lib/demo-teacher";
 import { loadPieceClassroom } from "@/lib/piece-view";
 import { prisma } from "@/lib/prisma";
 import { formatWhen } from "@/lib/when";
+import { MediaLoadRetry } from "@/components/student/media-load-retry";
 import { PieceMedia } from "@/components/student/piece-media";
 import { PracticeTimer } from "@/components/student/practice-timer";
 import { StudentUpload } from "@/components/student/upload-form";
@@ -80,22 +81,27 @@ export default async function StudentPiecePage({ params }: { params: Promise<{ c
       </section> : null}
 
       <div className="student-assignment-desk">
-        {room.tutorialUrl || room.clipUrl || room.sheetUrl ? (
-          <div className="student-material student-reference">
-            <PieceMedia
-              compact
-              tutorialUrl={room.tutorialUrl}
-              clipUrl={room.clipUrl}
-              sheetUrl={room.sheetUrl}
-              sheetKind={room.sheetKind}
-              sheetSync={room.sheetSync}
-              labels={{
-                reference: t.student.reference,
-                clip: t.student.clip,
-                sheet: t.student.sheet,
-                openSheet: t.student.openSheet,
-              }}
-            />
+        {room.tutorialUrl || room.clipUrl || room.sheetUrl || room.mediaSignFailed ? (
+          <div className="student-material student-reference space-y-3">
+            {room.mediaSignFailed ? (
+              <MediaLoadRetry message={t.student.mediaLoadFailed} retryLabel={t.student.mediaLoadRetry} />
+            ) : null}
+            {room.tutorialUrl || room.clipUrl || room.sheetUrl ? (
+              <PieceMedia
+                compact
+                tutorialUrl={room.tutorialUrl}
+                clipUrl={room.clipUrl}
+                sheetUrl={room.sheetUrl}
+                sheetKind={room.sheetKind}
+                sheetSync={room.sheetSync}
+                labels={{
+                  reference: t.student.reference,
+                  clip: t.student.clip,
+                  sheet: t.student.sheet,
+                  openSheet: t.student.openSheet,
+                }}
+              />
+            ) : null}
           </div>
         ) : null}
 

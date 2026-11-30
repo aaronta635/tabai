@@ -176,6 +176,7 @@ export function AssignmentList({
   track = false,
   historyLabel,
   tourId,
+  linkPrefetch = true,
 }: {
   title: string;
   empty: string;
@@ -183,6 +184,8 @@ export function AssignmentList({
   track?: boolean;
   historyLabel?: string;
   tourId?: string;
+  /** Off for student piece links so a failed first sign is not reused via prefetch + staleTimes. */
+  linkPrefetch?: boolean;
 }) {
   return (
     <section className="studio-panel" data-tour={tourId}>
@@ -193,7 +196,7 @@ export function AssignmentList({
         <ul>
           {rows.map((row) => (
             <li key={row.href + row.title + row.status}>
-              <Link href={row.href} className="assign-row">
+              <Link href={row.href} className="assign-row" prefetch={linkPrefetch}>
                 <span className="min-w-0">
                   <span className="block font-medium">{row.title}</span>
                   {row.meta ? <span className="mt-0.5 block text-xs text-ink-soft">{row.meta}</span> : null}

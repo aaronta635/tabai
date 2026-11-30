@@ -5,7 +5,12 @@ import { expect, it, vi } from "vitest";
 import en from "@/messages/en.json";
 import StudentPiecePage from "./page";
 
-const fixture = vi.hoisted(() => ({ canSubmit: false }));
+const fixture = vi.hoisted(() => ({
+  canSubmit: false,
+  tutorialUrl: null as string | null,
+  sheetUrl: null as string | null,
+  mediaSignFailed: false,
+}));
 vi.mock("@/lib/auth", () => ({ readStudentSession: async () => ({ id: "student-a", name: "Student A" }) }));
 vi.mock("@/lib/i18n", () => ({ getLocale: async () => "en", getMessages: async () => en }));
 vi.mock("@/lib/prisma", () => ({ prisma: { submission: { findMany: async () => [] } } }));
@@ -16,7 +21,12 @@ vi.mock("@/lib/piece-view", () => ({
     bound: { student: { id: "student-a" }, otherClass: false },
     assigned: { dueAt: null, goal: "Synthetic goal" },
     piece: { title: "Exercise A", teacher: { name: "Teacher A" }, description: "Assignment instructions A", note: null, tips: "Practice tip A", dueAt: null, goal: null },
-    tutorialUrl: null, clipUrl: null, sheetUrl: null, sheetKind: "file", sheetSync: null,
+    tutorialUrl: fixture.tutorialUrl,
+    clipUrl: null,
+    sheetUrl: fixture.sheetUrl,
+    mediaSignFailed: fixture.mediaSignFailed,
+    sheetKind: "file",
+    sheetSync: null,
   }),
 }));
 
@@ -41,4 +51,18 @@ it("retains the existing canSubmit visibility condition for assignment context a
   expect(allowed).toContain("Practice this piece");
   expect(allowed).toContain('href="/student/work/example/practice"');
   fixture.canSubmit = false;
+  fixture.tutorialUrl = null;
+  fixture.sheetUrl = null;
+  fixture.mediaSignFailed = false;
+});
+
+it("shows a retry message when signing failed but media exists", async () => {
+  fixture.canSubmit = true;
+  fixture.mediaSignFailed = true;
+  fixture.tutorialUrl = null;
+  fixture.sheetUrl = null;
+  const html = await pageHtml();
+  expect(html).toContain("Couldn&#x27;t load the tutorial or score.");
+  expect(html).toContain("Try again");
+  expect(html).toContain('role="status"');
 });

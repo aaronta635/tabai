@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
+import { MediaLoadRetry } from "@/components/student/media-load-retry";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 
@@ -21,6 +22,11 @@ export function LoopSpeedPlayer({ src, label, videoRef, compact = false }: Props
   const [loopStart, setLoopStart] = useState(0);
   const [loopEnd, setLoopEnd] = useState(0);
   const [speed, setSpeed] = useState(1);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  useEffect(() => {
+    setLoadFailed(false);
+  }, [src]);
 
   useEffect(() => {
     const video = nodeRef.current;
@@ -42,20 +48,25 @@ export function LoopSpeedPlayer({ src, label, videoRef, compact = false }: Props
   return (
     <div>
       {label ? <p className="mb-2 text-sm">{label}</p> : null}
-      <video
-        ref={nodeRef}
-        src={src}
-        controls
-        playsInline
-        className={compact ? "piece-video-sm" : "w-full rounded-2xl bg-black"}
-        onLoadedMetadata={(event) => {
-          const next = event.currentTarget.duration || 0;
-          setDuration(next);
-          setLoopEnd(next);
-          event.currentTarget.playbackRate = speed;
-        }}
-      />
-      {compact ? null : (
+      {loadFailed ? (
+        <MediaLoadRetry message={t("mediaLoadFailed")} retryLabel={t("mediaLoadRetry")} />
+      ) : (
+        <video
+          ref={nodeRef}
+          src={src}
+          controls
+          playsInline
+          className={compact ? "piece-video-sm" : "w-full rounded-2xl bg-black"}
+          onLoadedMetadata={(event) => {
+            const next = event.currentTarget.duration || 0;
+            setDuration(next);
+            setLoopEnd(next);
+            event.currentTarget.playbackRate = speed;
+          }}
+          onError={() => setLoadFailed(true)}
+        />
+      )}
+      {compact || loadFailed ? null : (
       <div className="mt-3 space-y-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-ink-soft">{t("playbackSpeed")}</span>

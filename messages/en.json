@@ -164,6 +164,7 @@
     "contactRequired": "Enter a Zalo number or Messenger link.",
     "reference": "Teacher's tutorial",
     "mediaLoadFailed": "Couldn't load the tutorial or score.",
+    "mediaLoadSlow": "Still loading…",
     "mediaLoadRetry": "Try again",
     "sheet": "Score",
     "openSheet": "Open score",

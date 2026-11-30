@@ -21,66 +21,112 @@ export function videoLoadWarrantedStallWatch(video: HTMLVideoElement): boolean {
   return video.networkState !== HTMLMediaElement.NETWORK_EMPTY;
 }
 
+export type MediaLoadGuardHandlers = {
+  onHardFail: () => void;
+  onSlowLoad?: () => void;
+  onSlowClear?: () => void;
+};
+
 export type MediaLoadGuardCleanup = () => void;
+
+function videoReachedMetadata(video: HTMLVideoElement) {
+  return video.readyState >= HTMLMediaElement.HAVE_METADATA;
+}
 
 export function attachVideoLoadGuard(
   video: HTMLVideoElement,
-  onFail: () => void,
+  handlers: MediaLoadGuardHandlers,
   stallMs = MEDIA_STALL_MS,
 ): MediaLoadGuardCleanup {
   let stallTimer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
   let sawMetadata = false;
+  let lastBufferedEnd = 0;
 
   const clearStall = () => {
     if (stallTimer !== undefined) clearTimeout(stallTimer);
     stallTimer = undefined;
   };
 
-  const fail = () => {
+  const hardFail = () => {
     if (stopped) return;
     stopped = true;
     cleanup();
-    onFail();
+    handlers.onHardFail();
+  };
+
+  const markLoaded = () => {
+    sawMetadata = true;
+    clearStall();
+    handlers.onSlowClear?.();
+  };
+
+  const noteBufferProgress = () => {
+    if (videoReachedMetadata(video)) {
+      markLoaded();
+      return;
+    }
+    const end = video.buffered.length > 0 ? video.buffered.end(video.buffered.length - 1) : 0;
+    if (end > lastBufferedEnd) {
+      lastBufferedEnd = end;
+      handlers.onSlowClear?.();
+      clearStall();
+      if (!sawMetadata && videoLoadWarrantedStallWatch(video)) armStall();
+    }
   };
 
   const armStall = () => {
-    if (stopped || !videoLoadWarrantedStallWatch(video)) return;
+    if (stopped || sawMetadata || !videoLoadWarrantedStallWatch(video)) return;
     clearStall();
     stallTimer = setTimeout(() => {
-      if (!sawMetadata) fail();
+      if (!sawMetadata) handlers.onSlowLoad?.();
     }, stallMs);
   };
 
   const onProgress = () => {
-    clearStall();
+    noteBufferProgress();
     if (!sawMetadata) armStall();
   };
 
-  const onLoadedMetadata = () => {
-    sawMetadata = true;
-    clearStall();
+  const onLoadedMetadata = () => markLoaded();
+  const onLoadedData = () => {
+    if (videoReachedMetadata(video)) markLoaded();
+  };
+  const onCanPlay = () => {
+    if (videoReachedMetadata(video)) markLoaded();
+  };
+  const onReadyStateChange = () => {
+    noteBufferProgress();
+    if (videoReachedMetadata(video)) markLoaded();
   };
 
-  const onError = () => fail();
-  const onAbort = () => fail();
+  const onError = () => hardFail();
+  const onAbort = () => hardFail();
   const onEmptied = () => {
-    if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) fail();
+    if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) hardFail();
   };
 
   if (videoAlreadyFailed(video)) {
-    queueMicrotask(() => onFail());
+    queueMicrotask(() => handlers.onHardFail());
+    return () => {};
+  }
+
+  if (videoReachedMetadata(video)) {
+    queueMicrotask(() => handlers.onSlowClear?.());
     return () => {};
   }
 
   video.addEventListener("progress", onProgress);
   video.addEventListener("loadedmetadata", onLoadedMetadata);
+  video.addEventListener("loadeddata", onLoadedData);
+  video.addEventListener("canplay", onCanPlay);
+  video.addEventListener("readystatechange", onReadyStateChange);
   video.addEventListener("error", onError);
   video.addEventListener("abort", onAbort);
   video.addEventListener("emptied", onEmptied);
 
   const sourceNodes = [...video.querySelectorAll("source")];
-  const onSourceError = () => fail();
+  const onSourceError = () => hardFail();
   for (const node of sourceNodes) {
     node.addEventListener("error", onSourceError);
   }
@@ -92,6 +138,9 @@ export function attachVideoLoadGuard(
     clearStall();
     video.removeEventListener("progress", onProgress);
     video.removeEventListener("loadedmetadata", onLoadedMetadata);
+    video.removeEventListener("loadeddata", onLoadedData);
+    video.removeEventListener("canplay", onCanPlay);
+    video.removeEventListener("readystatechange", onReadyStateChange);
     video.removeEventListener("error", onError);
     video.removeEventListener("abort", onAbort);
     video.removeEventListener("emptied", onEmptied);
@@ -105,34 +154,41 @@ export function attachVideoLoadGuard(
 
 export function attachImageLoadGuard(
   img: HTMLImageElement,
-  onFail: () => void,
+  handlers: MediaLoadGuardHandlers,
   stallMs = MEDIA_STALL_MS,
 ): MediaLoadGuardCleanup {
   let stallTimer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
+  let loaded = false;
 
   const clearStall = () => {
     if (stallTimer !== undefined) clearTimeout(stallTimer);
     stallTimer = undefined;
   };
 
-  const fail = () => {
+  const hardFail = () => {
     if (stopped) return;
     stopped = true;
     cleanup();
-    onFail();
+    handlers.onHardFail();
+  };
+
+  const markLoaded = () => {
+    loaded = true;
+    clearStall();
+    handlers.onSlowClear?.();
   };
 
   const armStall = () => {
-    if (stopped || (img.complete && img.naturalWidth > 0)) return;
+    if (stopped || loaded || (img.complete && img.naturalWidth > 0)) return;
     clearStall();
     stallTimer = setTimeout(() => {
-      if (imageAlreadyFailed(img) || !img.complete) fail();
+      if (!loaded && !img.complete) handlers.onSlowLoad?.();
     }, stallMs);
   };
 
   if (imageAlreadyFailed(img)) {
-    queueMicrotask(() => onFail());
+    queueMicrotask(() => handlers.onHardFail());
     return () => {};
   }
 
@@ -141,10 +197,13 @@ export function attachImageLoadGuard(
   }
 
   const onLoad = () => {
-    clearStall();
-    if (img.naturalWidth === 0) fail();
+    if (img.naturalWidth === 0) {
+      hardFail();
+      return;
+    }
+    markLoaded();
   };
-  const onError = () => fail();
+  const onError = () => hardFail();
 
   img.addEventListener("load", onLoad);
   img.addEventListener("error", onError);

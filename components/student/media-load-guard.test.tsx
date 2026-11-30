@@ -31,6 +31,14 @@ function patchVideoState(
   }
 }
 
+function guardHandlers() {
+  return {
+    onHardFail: vi.fn(),
+    onSlowLoad: vi.fn(),
+    onSlowClear: vi.fn(),
+  };
+}
+
 describe("videoAlreadyFailed", () => {
   it("detects an existing media error before handlers attach", () => {
     const video = document.createElement("video");
@@ -45,15 +53,16 @@ describe("videoAlreadyFailed", () => {
 });
 
 describe("attachVideoLoadGuard", () => {
-  it("fails on mount when the element already errored", async () => {
+  it("hard-fails on mount when the element already errored", async () => {
     const video = document.createElement("video");
     Object.defineProperty(video, "error", { configurable: true, value: { code: 4 } });
-    const onFail = vi.fn();
-    attachVideoLoadGuard(video, onFail, 100);
-    await vi.waitFor(() => expect(onFail).toHaveBeenCalledTimes(1));
+    const handlers = guardHandlers();
+    attachVideoLoadGuard(video, handlers, 100);
+    await vi.waitFor(() => expect(handlers.onHardFail).toHaveBeenCalledTimes(1));
+    expect(handlers.onSlowLoad).not.toHaveBeenCalled();
   });
 
-  it("fails on source child error", () => {
+  it("hard-fails on source child error", () => {
     const video = document.createElement("video");
     const source = document.createElement("source");
     source.src = "https://cdn.example/tutorial.mp4";
@@ -62,13 +71,13 @@ describe("attachVideoLoadGuard", () => {
       networkState: HTMLMediaElement.NETWORK_LOADING,
       readyState: HTMLMediaElement.HAVE_NOTHING,
     });
-    const onFail = vi.fn();
-    attachVideoLoadGuard(video, onFail, 100);
+    const handlers = guardHandlers();
+    attachVideoLoadGuard(video, handlers, 100);
     fireEvent.error(source);
-    expect(onFail).toHaveBeenCalledTimes(1);
+    expect(handlers.onHardFail).toHaveBeenCalledTimes(1);
   });
 
-  it("fires stall when no progress before metadata", () => {
+  it("shows a slow-load hint without hard-failing when metadata is still missing", () => {
     const video = document.createElement("video");
     video.preload = "auto";
     Object.defineProperty(video, "currentSrc", { configurable: true, get: () => "https://cdn.example/tutorial.mp4" });
@@ -77,14 +86,14 @@ describe("attachVideoLoadGuard", () => {
       readyState: HTMLMediaElement.HAVE_NOTHING,
     });
     expect(videoLoadWarrantedStallWatch(video)).toBe(true);
-    const onFail = vi.fn();
-    attachVideoLoadGuard(video, onFail, 100);
-    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    const handlers = guardHandlers();
+    attachVideoLoadGuard(video, handlers, 100);
     vi.runAllTimers();
-    expect(onFail).toHaveBeenCalledTimes(1);
+    expect(handlers.onSlowLoad).toHaveBeenCalledTimes(1);
+    expect(handlers.onHardFail).not.toHaveBeenCalled();
   });
 
-  it("resets the stall timer on progress", () => {
+  it("clears the slow hint when metadata arrives", () => {
     const video = document.createElement("video");
     video.preload = "auto";
     Object.defineProperty(video, "currentSrc", { configurable: true, get: () => "https://cdn.example/tutorial.mp4" });
@@ -92,14 +101,49 @@ describe("attachVideoLoadGuard", () => {
       networkState: HTMLMediaElement.NETWORK_LOADING,
       readyState: HTMLMediaElement.HAVE_NOTHING,
     });
-    const onFail = vi.fn();
-    attachVideoLoadGuard(video, onFail, 100);
+    const handlers = guardHandlers();
+    attachVideoLoadGuard(video, handlers, 100);
+    vi.runAllTimers();
+    handlers.onSlowLoad.mockClear();
+    vi.spyOn(video, "readyState", "get").mockReturnValue(HTMLMediaElement.HAVE_METADATA);
+    video.dispatchEvent(new Event("loadedmetadata"));
+    expect(handlers.onSlowClear).toHaveBeenCalled();
+    expect(handlers.onHardFail).not.toHaveBeenCalled();
+  });
+
+  it("hard-fails after a slow hint if the video errors later", () => {
+    const video = document.createElement("video");
+    video.preload = "auto";
+    Object.defineProperty(video, "currentSrc", { configurable: true, get: () => "https://cdn.example/tutorial.mp4" });
+    patchVideoState(video, {
+      networkState: HTMLMediaElement.NETWORK_LOADING,
+      readyState: HTMLMediaElement.HAVE_NOTHING,
+    });
+    const handlers = guardHandlers();
+    attachVideoLoadGuard(video, handlers, 100);
+    vi.runAllTimers();
+    expect(handlers.onSlowLoad).toHaveBeenCalled();
+    fireEvent.error(video);
+    expect(handlers.onHardFail).toHaveBeenCalledTimes(1);
+  });
+
+  it("resets the stall timer on progress without hard-failing", () => {
+    const video = document.createElement("video");
+    video.preload = "auto";
+    Object.defineProperty(video, "currentSrc", { configurable: true, get: () => "https://cdn.example/tutorial.mp4" });
+    patchVideoState(video, {
+      networkState: HTMLMediaElement.NETWORK_LOADING,
+      readyState: HTMLMediaElement.HAVE_NOTHING,
+    });
+    const handlers = guardHandlers();
+    attachVideoLoadGuard(video, handlers, 100);
     vi.advanceTimersByTime(60);
     video.dispatchEvent(new Event("progress"));
     vi.advanceTimersByTime(60);
-    expect(onFail).not.toHaveBeenCalled();
+    expect(handlers.onSlowLoad).not.toHaveBeenCalled();
     vi.runAllTimers();
-    expect(onFail).toHaveBeenCalledTimes(1);
+    expect(handlers.onSlowLoad).toHaveBeenCalledTimes(1);
+    expect(handlers.onHardFail).not.toHaveBeenCalled();
   });
 
   it("does not arm stall when preload is none and nothing is loading", () => {
@@ -110,10 +154,11 @@ describe("attachVideoLoadGuard", () => {
       readyState: HTMLMediaElement.HAVE_NOTHING,
     });
     expect(videoLoadWarrantedStallWatch(video)).toBe(false);
-    const onFail = vi.fn();
-    attachVideoLoadGuard(video, onFail, 100);
+    const handlers = guardHandlers();
+    attachVideoLoadGuard(video, handlers, 100);
     vi.advanceTimersByTime(MEDIA_STALL_MS + 100);
-    expect(onFail).not.toHaveBeenCalled();
+    expect(handlers.onSlowLoad).not.toHaveBeenCalled();
+    expect(handlers.onHardFail).not.toHaveBeenCalled();
   });
 
   it("cleans up timers on unmount", () => {
@@ -124,31 +169,32 @@ describe("attachVideoLoadGuard", () => {
       networkState: HTMLMediaElement.NETWORK_LOADING,
       readyState: HTMLMediaElement.HAVE_NOTHING,
     });
-    const onFail = vi.fn();
-    const cleanup = attachVideoLoadGuard(video, onFail, 100);
+    const handlers = guardHandlers();
+    const cleanup = attachVideoLoadGuard(video, handlers, 100);
     cleanup();
     vi.advanceTimersByTime(200);
-    expect(onFail).not.toHaveBeenCalled();
+    expect(handlers.onSlowLoad).not.toHaveBeenCalled();
   });
 });
 
 describe("attachImageLoadGuard", () => {
-  it("detects failed decode on mount when complete with zero width", async () => {
+  it("hard-fails on mount when complete with zero width", async () => {
     const img = document.createElement("img");
     Object.defineProperty(img, "complete", { configurable: true, get: () => true });
     Object.defineProperty(img, "naturalWidth", { configurable: true, get: () => 0 });
     expect(imageAlreadyFailed(img)).toBe(true);
-    const onFail = vi.fn();
-    attachImageLoadGuard(img, onFail, 100);
-    await vi.waitFor(() => expect(onFail).toHaveBeenCalledTimes(1));
+    const handlers = guardHandlers();
+    attachImageLoadGuard(img, handlers, 100);
+    await vi.waitFor(() => expect(handlers.onHardFail).toHaveBeenCalledTimes(1));
   });
 
-  it("stalls when neither load nor error arrives", () => {
+  it("slow-load hint when neither load nor error arrives, without replacing the image", () => {
     const img = document.createElement("img");
     Object.defineProperty(img, "complete", { configurable: true, get: () => false });
-    const onFail = vi.fn();
-    attachImageLoadGuard(img, onFail, 100);
+    const handlers = guardHandlers();
+    attachImageLoadGuard(img, handlers, 100);
     vi.advanceTimersByTime(100);
-    expect(onFail).toHaveBeenCalledTimes(1);
+    expect(handlers.onSlowLoad).toHaveBeenCalledTimes(1);
+    expect(handlers.onHardFail).not.toHaveBeenCalled();
   });
 });

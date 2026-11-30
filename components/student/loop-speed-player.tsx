@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { attachVideoLoadGuard } from "@/components/student/media-load-guard";
 import { MediaLoadRetry } from "@/components/student/media-load-retry";
+import { MediaLoadSlowHint } from "@/components/student/media-load-slow-hint";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 
@@ -24,15 +25,18 @@ export function LoopSpeedPlayer({ src, label, videoRef, compact = false }: Props
   const [loopEnd, setLoopEnd] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [slowHint, setSlowHint] = useState(false);
   const [retryGen, setRetryGen] = useState(0);
 
   useEffect(() => {
     setLoadFailed(false);
+    setSlowHint(false);
     setRetryGen(0);
   }, [src]);
 
   const handleRetry = () => {
     setLoadFailed(false);
+    setSlowHint(false);
     setRetryGen((value) => value + 1);
   };
 
@@ -46,7 +50,14 @@ export function LoopSpeedPlayer({ src, label, videoRef, compact = false }: Props
     if (loadFailed) return;
     const video = nodeRef.current;
     if (!video) return;
-    return attachVideoLoadGuard(video, () => setLoadFailed(true));
+    return attachVideoLoadGuard(video, {
+      onHardFail: () => {
+        setSlowHint(false);
+        setLoadFailed(true);
+      },
+      onSlowLoad: () => setSlowHint(true),
+      onSlowClear: () => setSlowHint(false),
+    });
   }, [src, retryGen, loadFailed, nodeRef]);
 
   useEffect(() => {
@@ -66,28 +77,39 @@ export function LoopSpeedPlayer({ src, label, videoRef, compact = false }: Props
     return () => video.removeEventListener("timeupdate", onTime);
   }, [loopOn, loopStart, loopEnd, src, nodeRef]);
 
+  if (loadFailed) {
+    return (
+      <div>
+        {label ? <p className="mb-2 text-sm">{label}</p> : null}
+        <MediaLoadRetry message={t("mediaLoadFailed")} retryLabel={t("mediaLoadRetry")} onRetry={handleRetry} />
+      </div>
+    );
+  }
+
   return (
     <div>
       {label ? <p className="mb-2 text-sm">{label}</p> : null}
-      {loadFailed ? (
-        <MediaLoadRetry message={t("mediaLoadFailed")} retryLabel={t("mediaLoadRetry")} onRetry={handleRetry} />
-      ) : (
-        <video
-          key={`${src}:${retryGen}`}
-          ref={nodeRef}
-          src={src}
-          controls
-          playsInline
-          className={compact ? "piece-video-sm" : "w-full rounded-2xl bg-black"}
-          onLoadedMetadata={(event) => {
-            const next = event.currentTarget.duration || 0;
-            setDuration(next);
-            setLoopEnd(next);
-            event.currentTarget.playbackRate = speed;
-          }}
-        />
-      )}
-      {compact || loadFailed ? null : (
+      <video
+        key={`${src}:${retryGen}`}
+        ref={nodeRef}
+        src={src}
+        controls
+        playsInline
+        className={compact ? "piece-video-sm" : "w-full rounded-2xl bg-black"}
+        onLoadedMetadata={(event) => {
+          const next = event.currentTarget.duration || 0;
+          setDuration(next);
+          setLoopEnd(next);
+          event.currentTarget.playbackRate = speed;
+          setSlowHint(false);
+        }}
+      />
+      {slowHint ? (
+        <div className="mt-2">
+          <MediaLoadSlowHint message={t("mediaLoadSlow")} retryLabel={t("mediaLoadRetry")} onRetry={handleRetry} />
+        </div>
+      ) : null}
+      {compact ? null : (
       <div className="mt-3 space-y-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-ink-soft">{t("playbackSpeed")}</span>

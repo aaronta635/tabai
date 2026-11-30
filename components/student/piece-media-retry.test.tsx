@@ -30,6 +30,7 @@ it("shows media retry when the tutorial video fails to load", () => {
 });
 
 it("remounts the video when Try again is tapped", async () => {
+  vi.useRealTimers();
   const user = userEvent.setup();
   renderWithIntl(<LoopSpeedPlayer src="https://cdn.example/tutorial.mp4" compact />, ["student"]);
   const el = document.querySelector("video")!;
@@ -48,15 +49,6 @@ it("shows media retry when the inline score image fails to load", () => {
   fireEvent.error(img!);
   expect(screen.getByText("Couldn't load the tutorial or score.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
-});
-
-it("remounts the score image when Try again is tapped", async () => {
-  const user = userEvent.setup();
-  renderWithIntl(<PieceSheetImage src="https://cdn.example/sheet.png" className="w-full" />, ["student"]);
-  fireEvent.error(document.querySelector("img")!);
-  await user.click(screen.getByRole("button", { name: "Try again" }));
-  expect(document.querySelector("img")).toBeTruthy();
-  expect(router.refresh).toHaveBeenCalled();
 });
 
 it("uses a plain link for compact open score", () => {

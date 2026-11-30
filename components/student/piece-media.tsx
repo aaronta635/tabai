@@ -1,6 +1,5 @@
 import { LoopSpeedPlayer } from "@/components/student/loop-speed-player";
 import { MusicXmlSheet } from "@/components/student/musicxml-sheet";
-import { OpenSheetButton } from "@/components/student/open-sheet-button";
 import { PieceSheetImage } from "@/components/student/piece-sheet-image";
 import { SyncedTutorial } from "@/components/student/synced-tutorial";
 import type { SheetSyncJson } from "@/lib/score-model";
@@ -62,7 +61,9 @@ export function PieceMedia({
       ) : null}
       {!synced && sheetUrl && sheetKind !== "musicxml" ? (
         compact ? (
-          <OpenSheetButton sheetUrl={sheetUrl} label={labels.openSheet} />
+          <a href={sheetUrl} target="_blank" rel="noopener noreferrer" className="btn btn-quiet tap-target self-center">
+            {labels.openSheet}
+          </a>
         ) : (
           <section className="tile">
             <p className="mb-2 text-sm">{labels.sheet}</p>

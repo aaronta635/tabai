@@ -1,4 +1,4 @@
-import { SIGNED_MEDIA_RETRY_WAIT_MS, STORAGE_META_WAIT_MS } from "@/lib/constants";
+import { SIGNED_MEDIA_FIRST_WAIT_MS, SIGNED_MEDIA_RETRY_WAIT_MS } from "@/lib/constants";
 import { createSignedReadUrl, SIGNED_READ_TTL_SECONDS, SIGNED_URL_CACHE_SECONDS } from "@/lib/storage";
 import { cachedById } from "@/lib/teacher-cache";
 
@@ -27,7 +27,7 @@ export function signedMediaTag(path: string) {
 const SIGNED_MEDIA_MAX_ATTEMPTS = 2;
 
 async function signMediaOnce(path: string, attempt: number) {
-  const waitMs = attempt === 0 ? STORAGE_META_WAIT_MS : SIGNED_MEDIA_RETRY_WAIT_MS;
+  const waitMs = attempt === 0 ? SIGNED_MEDIA_FIRST_WAIT_MS : SIGNED_MEDIA_RETRY_WAIT_MS;
   const load = () => createSignedReadUrl(path, SIGNED_READ_TTL_SECONDS, waitMs);
   if (attempt === 0) {
     return cachedById("signed-media", path, [], [signedMediaTag(path)], SIGNED_URL_CACHE_SECONDS, load);
@@ -41,7 +41,7 @@ export async function signedMediaUrl(path: string | null) {
     try {
       return await signMediaOnce(path, attempt);
     } catch {
-      // one bounded retry; signing uses STORAGE_META_WAIT_MS per attempt
+      // one bounded retry; signing uses SIGNED_MEDIA_FIRST_WAIT_MS per attempt
     }
   }
   return null;

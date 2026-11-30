@@ -1,26 +1,25 @@
 import { ParaIcon } from "@/components/ui/para-icon";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { signInPath } from "@/lib/return-path";
 import { readStudentSession } from "@/lib/auth";
 import { getLocale, getMessages } from "@/lib/i18n";
 import { duePhrase } from "@/lib/practice";
 import { pieceSetupLabel } from "@/lib/piece-setup";
 import { senderName } from "@/lib/demo-teacher";
-import { loadPieceClassroom } from "@/lib/piece-view";
+import { loadPieceClassroomCore } from "@/lib/piece-view";
 import { prisma } from "@/lib/prisma";
 import { formatWhen } from "@/lib/when";
-import { MediaLoadRetry } from "@/components/student/media-load-retry";
-import { PieceMedia } from "@/components/student/piece-media";
 import { PracticeTimer } from "@/components/student/practice-timer";
-import { StudentUpload } from "@/components/student/upload-form";
 import { AddPanel } from "@/components/disclosure";
+import { StudentPieceAssignmentDesk } from "./assignment-desk";
 
 export default async function StudentPiecePage({ params }: { params: Promise<{ code: string }> }) {
   const student = await readStudentSession();
   if (!student) redirect(signInPath("student", "/student"));
   const { code } = await params;
-  const room = await loadPieceClassroom(code);
+  const room = await loadPieceClassroomCore(code);
   const locale = await getLocale();
   const t = await getMessages(locale);
   const dueAt = room.assigned?.dueAt ?? room.piece.dueAt;
@@ -80,47 +79,22 @@ export default async function StudentPiecePage({ params }: { params: Promise<{ c
         ) : null}
       </section> : null}
 
-      <div className="student-assignment-desk">
-        {room.tutorialUrl || room.clipUrl || room.sheetUrl || room.mediaSignFailed ? (
-          <div className="student-material student-reference space-y-3">
-            {room.mediaSignFailed ? (
-              <MediaLoadRetry message={t.student.mediaLoadFailed} retryLabel={t.student.mediaLoadRetry} />
-            ) : null}
-            {room.tutorialUrl || room.clipUrl || room.sheetUrl ? (
-              <PieceMedia
-                compact
-                tutorialUrl={room.tutorialUrl}
-                clipUrl={room.clipUrl}
-                sheetUrl={room.sheetUrl}
-                sheetKind={room.sheetKind}
-                sheetSync={room.sheetSync}
-                labels={{
-                  reference: t.student.reference,
-                  clip: t.student.clip,
-                  sheet: t.student.sheet,
-                  openSheet: t.student.openSheet,
-                }}
-              />
-            ) : null}
-          </div>
-        ) : null}
-
-        {room.canSubmit ? (
-          <StudentUpload
-            variant="studio"
-            code={code}
-            needsProfile={room.needsProfile}
-            clipUrl={room.clipUrl}
-            desk={{
-              pieceTitle: room.piece.title,
-              teacherName,
-              brief,
-              tips,
-              meta: meta || null,
-            }}
-          />
-        ) : null}
-      </div>
+      <Suspense fallback={<StudentPieceAssignmentDeskSkeleton />}>
+        <StudentPieceAssignmentDesk
+          code={code}
+          pieceId={room.piece.id}
+          mediaPaths={room.mediaPaths}
+          canSubmit={room.canSubmit}
+          needsProfile={room.needsProfile}
+          desk={{
+            pieceTitle: room.piece.title,
+            teacherName,
+            brief,
+            tips,
+            meta: meta || null,
+          }}
+        />
+      </Suspense>
 
       <section className="student-material student-reading">
         <h2 className="font-display text-base">{t.student.sentBefore}</h2>
@@ -151,6 +125,16 @@ export default async function StudentPiecePage({ params }: { params: Promise<{ c
           <PracticeTimer code={code} />
         </AddPanel>
       ) : null}
+    </div>
+  );
+}
+
+function StudentPieceAssignmentDeskSkeleton() {
+  return (
+    <div className="student-assignment-desk space-y-3" aria-busy="true">
+      <div className="skeleton piece-video-sm w-full max-w-md" />
+      <div className="skeleton h-11 w-36" />
+      <div className="skeleton h-48 w-full max-w-xl" />
     </div>
   );
 }

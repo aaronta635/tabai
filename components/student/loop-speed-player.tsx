@@ -23,10 +23,23 @@ export function LoopSpeedPlayer({ src, label, videoRef, compact = false }: Props
   const [loopEnd, setLoopEnd] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [retryGen, setRetryGen] = useState(0);
 
   useEffect(() => {
     setLoadFailed(false);
+    setRetryGen(0);
   }, [src]);
+
+  const handleRetry = () => {
+    setLoadFailed(false);
+    setRetryGen((value) => value + 1);
+  };
+
+  useEffect(() => {
+    if (loadFailed) return;
+    const video = nodeRef.current;
+    if (video && retryGen > 0) video.load();
+  }, [retryGen, loadFailed, nodeRef]);
 
   useEffect(() => {
     const video = nodeRef.current;
@@ -49,9 +62,10 @@ export function LoopSpeedPlayer({ src, label, videoRef, compact = false }: Props
     <div>
       {label ? <p className="mb-2 text-sm">{label}</p> : null}
       {loadFailed ? (
-        <MediaLoadRetry message={t("mediaLoadFailed")} retryLabel={t("mediaLoadRetry")} />
+        <MediaLoadRetry message={t("mediaLoadFailed")} retryLabel={t("mediaLoadRetry")} onRetry={handleRetry} />
       ) : (
         <video
+          key={`${src}:${retryGen}`}
           ref={nodeRef}
           src={src}
           controls

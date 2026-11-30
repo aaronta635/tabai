@@ -131,6 +131,7 @@ export default async function StudentHomePage() {
 
       <AssignmentList
         tourId="student-demo"
+        linkPrefetch={false}
         title={t.student.demoSongs}
         empty={t.student.demoSongsHelp}
         rows={demoPieces.map((piece) => ({
@@ -171,6 +172,7 @@ export default async function StudentHomePage() {
               title={t.student.assignedPieces}
               empty={t.student.noWork}
               track
+              linkPrefetch={false}
               historyLabel={t.student.sentBefore}
               rows={pieces.slice(0, 5).flatMap((row) =>
                 row.piece

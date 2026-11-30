@@ -163,6 +163,8 @@
     "nameRequired": "Nhập tên học viên.",
     "contactRequired": "Nhập số Zalo hoặc đường dẫn Messenger.",
     "reference": "Video hướng dẫn của giáo viên",
+    "mediaLoadFailed": "Chưa tải được video hoặc bản nhạc.",
+    "mediaLoadRetry": "Thử lại",
     "sheet": "Bản nhạc",
     "openSheet": "Mở bản nhạc",
     "homeHello": "Xin chào, {name}",

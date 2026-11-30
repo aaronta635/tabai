@@ -22,13 +22,26 @@ export function signedMediaTag(path: string) {
   return `media:${path}`;
 }
 
+const SIGNED_MEDIA_MAX_ATTEMPTS = 2;
+
+async function signMediaOnce(path: string, attempt: number) {
+  const load = () => createSignedReadUrl(path);
+  if (attempt === 0) {
+    return cachedById("signed-media", path, [], [signedMediaTag(path)], SIGNED_URL_CACHE_SECONDS, load);
+  }
+  return load();
+}
+
 export async function signedMediaUrl(path: string | null) {
   if (!path || path === "pending") return null;
-  try {
-    return await cachedById("signed-media", path, [], [signedMediaTag(path)], SIGNED_URL_CACHE_SECONDS, () =>
-      createSignedReadUrl(path),
-    );
-  } catch {
-    return null;
+  for (let attempt = 0; attempt < SIGNED_MEDIA_MAX_ATTEMPTS; attempt++) {
+    try {
+      return await signMediaOnce(path, attempt);
+    } catch {
+      // one bounded retry; signing uses STORAGE_META_WAIT_MS per attempt
+    }
   }
+  return null;
 }
+
+export { SIGNED_MEDIA_MAX_ATTEMPTS };

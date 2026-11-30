@@ -85,13 +85,17 @@ export async function loadPieceClassroom(code: string) {
   };
 }
 
+function storedMediaExpectsUrl(path: string | null) {
+  return Boolean(path && path !== "pending");
+}
+
 export function pieceMediaSignFailed(
   paths: { tutorial: string | null; sheet: string | null; clip: string | null },
   urls: { tutorial: string | null; sheet: string | null; clip: string | null },
 ) {
   return (
-    (paths.tutorial !== null && !urls.tutorial) ||
-    (paths.sheet !== null && !urls.sheet) ||
-    (paths.clip !== null && !urls.clip)
+    (storedMediaExpectsUrl(paths.tutorial) && !urls.tutorial) ||
+    (storedMediaExpectsUrl(paths.sheet) && !urls.sheet) ||
+    (storedMediaExpectsUrl(paths.clip) && !urls.clip)
   );
 }

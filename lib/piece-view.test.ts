@@ -28,4 +28,13 @@ describe("pieceMediaSignFailed", () => {
       ),
     ).toBe(false);
   });
+
+  it("is false when media is still pending upload", () => {
+    expect(
+      pieceMediaSignFailed(
+        { tutorial: "pending", sheet: "pending", clip: null },
+        { tutorial: null, sheet: null, clip: null },
+      ),
+    ).toBe(false);
+  });
 });

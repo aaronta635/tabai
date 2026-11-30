@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SIGNED_MEDIA_RETRY_WAIT_MS, STORAGE_META_WAIT_MS } from "@/lib/constants";
 import { mediaStoragePath, sheetView, signedMediaTag, signedMediaUrl, SIGNED_MEDIA_MAX_ATTEMPTS } from "@/lib/media-view";
 import { SIGNED_READ_TTL_SECONDS, SIGNED_URL_CACHE_SECONDS } from "@/lib/storage";
 
@@ -28,6 +29,7 @@ describe("sheetView", () => {
 describe("mediaStoragePath", () => {
   it("reads a storage path and ignores pending-shaped junk", () => {
     expect(mediaStoragePath({ storagePath: "teachers/a/x.pdf" })).toBe("teachers/a/x.pdf");
+    expect(mediaStoragePath({ storagePath: "pending" })).toBeNull();
     expect(mediaStoragePath({ storagePath: 1 })).toBeNull();
     expect(mediaStoragePath(null)).toBeNull();
   });
@@ -70,8 +72,13 @@ describe("signedMediaUrl", () => {
     createSignedReadUrl.mockResolvedValueOnce("https://signed.example/b");
     await expect(signedMediaUrl("teachers/b/x.mp4")).resolves.toBe("https://signed.example/b");
     expect(createSignedReadUrl).toHaveBeenCalledTimes(2);
-    expect(createSignedReadUrl).toHaveBeenNthCalledWith(1, "teachers/b/x.mp4");
-    expect(createSignedReadUrl).toHaveBeenNthCalledWith(2, "teachers/b/x.mp4");
+    expect(createSignedReadUrl).toHaveBeenNthCalledWith(1, "teachers/b/x.mp4", SIGNED_READ_TTL_SECONDS, STORAGE_META_WAIT_MS);
+    expect(createSignedReadUrl).toHaveBeenNthCalledWith(
+      2,
+      "teachers/b/x.mp4",
+      SIGNED_READ_TTL_SECONDS,
+      SIGNED_MEDIA_RETRY_WAIT_MS,
+    );
   });
 
   it("returns null after two failures and does not try a third time", async () => {

@@ -11,6 +11,8 @@ export const PITCH_OVERLAY_VERSION = "pitch-overlay-v8";
 export const API_WAIT_MS = 15_000;
 /** storage-js has no HTTP timeout; signed URL / remove are metadata JSON. */
 export const STORAGE_META_WAIT_MS = 10_000;
+/** Second attempt when signing piece media for student view (~10s + ~4s worst case). */
+export const SIGNED_MEDIA_RETRY_WAIT_MS = 4_000;
 /** Worker download of a take (MAX_VIDEO_BYTES) from Cloud Run to Supabase. */
 export const STORAGE_DOWNLOAD_WAIT_MS = 60_000;
 /** Worker upload of a derived wav. */

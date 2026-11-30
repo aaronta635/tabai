@@ -1,4 +1,5 @@
-import { createSignedReadUrl, SIGNED_URL_CACHE_SECONDS } from "@/lib/storage";
+import { SIGNED_MEDIA_RETRY_WAIT_MS, STORAGE_META_WAIT_MS } from "@/lib/constants";
+import { createSignedReadUrl, SIGNED_READ_TTL_SECONDS, SIGNED_URL_CACHE_SECONDS } from "@/lib/storage";
 import { cachedById } from "@/lib/teacher-cache";
 
 type StoredMedia = { storagePath: string };
@@ -15,7 +16,8 @@ export function mediaStoragePath(media: unknown): string | null {
   if (!media || typeof media !== "object") return null;
   if (!("storagePath" in media)) return null;
   const path = (media as StoredMedia).storagePath;
-  return typeof path === "string" ? path : null;
+  if (typeof path !== "string" || path === "pending") return null;
+  return path;
 }
 
 export function signedMediaTag(path: string) {
@@ -25,7 +27,8 @@ export function signedMediaTag(path: string) {
 const SIGNED_MEDIA_MAX_ATTEMPTS = 2;
 
 async function signMediaOnce(path: string, attempt: number) {
-  const load = () => createSignedReadUrl(path);
+  const waitMs = attempt === 0 ? STORAGE_META_WAIT_MS : SIGNED_MEDIA_RETRY_WAIT_MS;
+  const load = () => createSignedReadUrl(path, SIGNED_READ_TTL_SECONDS, waitMs);
   if (attempt === 0) {
     return cachedById("signed-media", path, [], [signedMediaTag(path)], SIGNED_URL_CACHE_SECONDS, load);
   }

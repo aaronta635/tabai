@@ -109,7 +109,7 @@ export default async function StudentHomePage() {
         meta={focus ? hello : undefined}
         action={
           (classes.length > 0 || demoPieces.length > 0) && !nextPiece ? (
-            <Link href={submitHref} className="btn submit-jump">
+            <Link href={submitHref} className="btn submit-jump" prefetch={false}>
               {t.student.submitVideo}
             </Link>
           ) : undefined
@@ -163,7 +163,9 @@ export default async function StudentHomePage() {
                 <h2>{nextPiece.title}</h2>
                 <p className="text-sm">{t.student.teacherLabel}: {nextPiece.teacher.name}</p>
                 <div className="student-actions">
-                  <Link href={submitHref} className="btn">{t.student.submitVideo}</Link>
+                  <Link href={submitHref} className="btn" prefetch={false}>
+                    {t.student.submitVideo}
+                  </Link>
                 </div>
               </section>
             ) : null}

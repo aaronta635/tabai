@@ -69,7 +69,7 @@ async function mediaDuration(file: File) {
 async function submitPractice(
   code: string,
   file: File,
-  t: (key: "uploadUnsupported" | "uploadTooLarge" | "uploadTimeout" | "uploadFailed" | "tooBig") => string,
+  t: (key: "uploadUnsupported" | "uploadTooLarge" | "uploadTimeout" | "uploadToken" | "uploadFailed" | "tooBig") => string,
 ) {
   const sign = await fetchWithServiceWait(
     `/api/l/${code}/upload-url`,
@@ -85,9 +85,7 @@ async function submitPractice(
     const msg =
       signed.error === "file too large"
         ? t("tooBig")
-        : signed.error === "unsupported video type"
-          ? t("uploadUnsupported")
-          : (signed.error ?? "sign failed");
+        : (signed.error ?? "sign failed");
     throw new Error(msg);
   }
   if (typeof signed.signedUrl !== "string" || typeof signed.mediaId !== "string") {

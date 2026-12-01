@@ -758,10 +758,11 @@ describe("overlayPitchIssues", () => {
       melodyScore,
       [],
       [],
-      { takeBpm: 52, referenceBpm: 100, locale: "en" },
+      { takeBpm: 52, referenceBpm: 100, allowFasterTempo: true, locale: "en" },
     );
     const tempo = next.issues.find((issue) => issue.type === "tempo_vs_target");
     expect(tempo?.observed).toMatch(/too slow/i);
+    expect(tempo?.expected).toMatch(/target/i);
   });
 
   it("counts a tempo line inside the two-spot cap", () => {

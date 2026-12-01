@@ -152,6 +152,16 @@ describe("mergeGeminiVisualPassResult", () => {
 });
 
 describe("runAnalyze promotion catch-up", () => {
+  it("still runs analyze.py when getReadyPieceModel fails", async () => {
+    submission.findUnique.mockResolvedValue(practiceSubmission);
+    getReadyPieceModel.mockRejectedValueOnce(new Error("db unavailable"));
+
+    await runAnalyze("sub-1");
+
+    expect(runPython).toHaveBeenCalled();
+    expect(analysis.create).toHaveBeenCalled();
+  });
+
   it("runs catch-up and keeps pitch data when Gemini upload fails", async () => {
     submission.findUnique
       .mockResolvedValueOnce(practiceSubmission)

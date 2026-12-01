@@ -632,27 +632,24 @@ export async function runAnalyze(submissionId: string) {
     await writeFile(videoPath, bytes);
 
     let metrics: Prisma.InputJsonValue = { skipped: true };
-    const pieceModelForTempo = await getReadyPieceModel(submission.pieceId);
-    const scoreJson =
-      pieceModelForTempo?.scoreJson && typeof pieceModelForTempo.scoreJson === "object"
-        ? (pieceModelForTempo.scoreJson as { tempoBpm?: unknown })
-        : null;
-    const referenceTempo =
-      typeof scoreJson?.tempoBpm === "number" && Number.isFinite(scoreJson.tempoBpm) ? scoreJson.tempoBpm : null;
     try {
-      const analyzeEnv =
-        referenceTempo != null
-          ? { ...process.env, SCORE_TEMPO_BPM: String(referenceTempo) }
-          : process.env;
+      try {
+        await getReadyPieceModel(submission.pieceId);
+      } catch (pieceModelError) {
+        console.error(
+          "piece model tempo lookup skipped",
+          submissionId,
+          pieceModelError instanceof Error ? pieceModelError.message : pieceModelError,
+        );
+      }
       const raw = await runPython(
         join(process.cwd(), "scripts/analyze.py"),
         [videoPath],
         "python3",
         ANALYZE_PYTHON_WAIT_MS,
-        analyzeEnv,
       );
       const parsed = JSON.parse(raw) as Record<string, unknown>;
-      metrics = applyTempoEstimate(parsed, referenceTempo) as Prisma.InputJsonValue;
+      metrics = applyTempoEstimate(parsed) as Prisma.InputJsonValue;
     } catch (error) {
       console.error("analyze.py failed", submissionId, error instanceof Error ? error.message : error);
       metrics = {

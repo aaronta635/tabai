@@ -124,18 +124,7 @@ def metrics_stdlib(samples: list[float], rate: int) -> dict:
     }
 
 
-def tempo_harmonics(bpm: float) -> list[float]:
-    if bpm <= 0:
-        return []
-    out: set[float] = set()
-    for factor in (1.0, 0.5, 2.0):
-        value = bpm * factor
-        if 30 <= value <= 260:
-            out.add(round(value, 2))
-    return sorted(out)
-
-
-def resolve_tempo_bpm(onset_bpm: float | None, beat_bpm: float | None, reference_bpm: float | None) -> float | None:
+def resolve_tempo_bpm(onset_bpm: float | None, beat_bpm: float | None) -> float | None:
     if (
         onset_bpm is not None
         and beat_bpm is not None
@@ -147,30 +136,12 @@ def resolve_tempo_bpm(onset_bpm: float | None, beat_bpm: float | None, reference
             return onset_bpm
         if beat_over_onset <= 1 / 1.7:
             return beat_bpm
-        spread = abs(onset_bpm - beat_bpm) / max(onset_bpm, beat_bpm)
-        if spread <= 0.15:
-            return round((onset_bpm + beat_bpm) / 2, 2)
+        return round((onset_bpm + beat_bpm) / 2, 2)
 
     primary = onset_bpm if onset_bpm is not None else beat_bpm
     if primary is None or primary <= 0:
         return None
-    if reference_bpm is not None and reference_bpm > 0:
-        harmonics = tempo_harmonics(primary)
-        in_band = [value for value in harmonics if abs(value - reference_bpm) / reference_bpm <= 0.35]
-        pool = in_band if in_band else harmonics
-        return min(pool, key=lambda value: abs(value - reference_bpm))
     return primary
-
-
-def reference_bpm_from_env() -> float | None:
-    raw = os.environ.get("SCORE_TEMPO_BPM", "").strip()
-    if not raw:
-        return None
-    try:
-        value = float(raw)
-    except ValueError:
-        return None
-    return value if value > 0 else None
 
 
 def metrics_librosa(wav_path: str) -> dict | None:
@@ -200,11 +171,7 @@ def metrics_librosa(wav_path: str) -> dict | None:
     beat_tempo = librosa.beat.tempo(y=y, sr=sr)
     if beat_tempo is not None and len(beat_tempo):
         beat_tempo_bpm = float(beat_tempo[0])
-    tempo_bpm = resolve_tempo_bpm(
-        onset_tempo_bpm,
-        beat_tempo_bpm,
-        reference_bpm_from_env(),
-    )
+    tempo_bpm = resolve_tempo_bpm(onset_tempo_bpm, beat_tempo_bpm)
     tuning_cents = None
     try:
         tuning_cents = round(float(librosa.estimate_tuning(y=y, sr=sr)) * 100, 1)

@@ -20,6 +20,12 @@ export function tempoMismatch(
   return null;
 }
 
+export function tempoTargetLabel(referenceBpm: number, locale: TempoLocale) {
+  const piece = Math.round(referenceBpm);
+  if (locale === "en") return `target · ${piece} bpm`;
+  return `mục tiêu · ${piece} bpm`;
+}
+
 export function tempoObservedLabel(takeBpm: number, direction: TempoDirection, locale: TempoLocale) {
   const take = Math.round(takeBpm);
   if (locale === "en") {

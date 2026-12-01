@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tempoCue, tempoMismatch, tempoPracticeCue } from "@/lib/tempo-cue";
+import { tempoCue, tempoMismatch, tempoTargetLabel } from "@/lib/tempo-cue";
 
 describe("tempoCue", () => {
   it("stays quiet inside 12 percent", () => {
@@ -19,11 +19,10 @@ describe("tempoCue", () => {
     expect(tempoCue(100, 80, "vi", { allowFaster: true })).toMatch(/đánh nhanh hơn/);
   });
 
-  it("flags slow and fast practice takes", () => {
+  it("exposes slow and fast mismatch directions", () => {
     expect(tempoMismatch(100, 50)).toBe("slow");
     expect(tempoMismatch(100, 130)).toBe("fast");
-    expect(tempoPracticeCue(100, 50, "en")).toMatch(/play faster/);
-    expect(tempoPracticeCue(100, 172, "en")).toMatch(/slower/);
-    expect(tempoPracticeCue(100, 100)).toBeNull();
+    expect(tempoTargetLabel(100, "en")).toBe("target · 100 bpm");
+    expect(tempoTargetLabel(100, "vi")).toBe("mục tiêu · 100 bpm");
   });
 });

@@ -188,9 +188,7 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
         const msg =
           signed.error === "file too large"
             ? t(kind === "overdub" ? "tooBigClip" : "tooBig")
-            : signed.error === "unsupported video type"
-              ? t("uploadUnsupported")
-              : (signed.error ?? "sign failed");
+            : (signed.error ?? "sign failed");
         throw new Error(msg);
       }
       if (typeof signed.signedUrl !== "string" || typeof signed.mediaId !== "string") {

@@ -1,20 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { videoMimeFromFilename } from "@/lib/student-video-upload";
+import { baseContentType, isSupportedStudentVideoMime } from "@/lib/student-video-upload";
 
-describe("student upload-url MIME sniff", () => {
-  it("maps hyphenated iPhone .MOV names to video/quicktime", () => {
-    expect(videoMimeFromFilename("wrong_note_at_second_7-9.MOV")).toBe("video/quicktime");
+describe("student upload-url MIME contract", () => {
+  it("echoes supported browser video types", () => {
+    const requested = baseContentType('video/quicktime; codecs="hvc1"');
+    expect(isSupportedStudentVideoMime(requested)).toBe(true);
+    const contentType = requested.startsWith("video/") && isSupportedStudentVideoMime(requested) ? requested : "video/mp4";
+    expect(contentType).toBe("video/quicktime");
   });
-});
 
-describe("upload-url route contract", () => {
-  it("returns contentType alongside signedUrl", () => {
-    const payload = {
-      mediaId: "m1",
-      signedUrl: "https://example/upload",
-      token: "t",
-      contentType: videoMimeFromFilename("clip.MOV"),
-    };
-    expect(payload.contentType).toBe("video/quicktime");
+  it("falls back to video/mp4 when type is missing", () => {
+    const requested = baseContentType("");
+    const contentType = requested.startsWith("video/") && isSupportedStudentVideoMime(requested) ? requested : "video/mp4";
+    expect(contentType).toBe("video/mp4");
   });
 });

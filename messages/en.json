@@ -163,6 +163,7 @@
     "uploadUnsupported": "Could not upload this video. In Camera settings choose Most Compatible, or export as MP4 and try again.",
     "uploadTooLarge": "This file is too large. Record a shorter clip (max 90 seconds or 60 MB).",
     "uploadTimeout": "Upload timed out. Check your connection and try again, or try a shorter clip.",
+    "uploadToken": "Upload link expired. Try uploading again.",
     "needFile": "Choose a video first.",
     "nameRequired": "Enter a name.",
     "contactRequired": "Enter a Zalo number or Messenger link.",

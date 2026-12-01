@@ -2,7 +2,7 @@ import { alignWithShift, pitchDistance } from "@/lib/align";
 import { PITCH_OVERLAY_VERSION } from "@/lib/constants";
 import { bestChord, chordsInText, firstChordInText, pcName, pitchClass } from "@/lib/chord-tones";
 import { notePositionLabel, type LocaleLabel } from "@/lib/fretboard";
-import { tempoMismatch, tempoObservedLabel, tempoPracticeCue } from "@/lib/tempo-cue";
+import { tempoMismatch, tempoObservedLabel, tempoTargetLabel } from "@/lib/tempo-cue";
 import { isPitchErrorCode, pitchErrorCodeFromMetrics } from "@/lib/pitch-error";
 import {
   formatClock,
@@ -589,13 +589,15 @@ function tempoIssue(context: PitchOverlayContext): CompareIssue | null {
   const reference = context.referenceBpm ?? null;
   const take = context.takeBpm ?? null;
   const direction = tempoMismatch(reference, take);
-  if (!tempoPracticeCue(reference, take, locale) || !direction || take == null) return null;
+  if (reference == null || take == null || !direction) return null;
+  const allowFaster = context.allowFasterTempo === true;
+  if (direction === "slow" && !allowFaster) return null;
   return {
     type: "tempo_vs_target",
     bar: null,
     tStart: 0,
     tEnd: null,
-    expected: `target · ${Math.round(reference ?? 0)} bpm`,
+    expected: tempoTargetLabel(reference, locale),
     observed: tempoObservedLabel(take, direction, locale),
     confidence: 0.8,
     verdict: null,

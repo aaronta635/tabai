@@ -6,7 +6,7 @@ export const PROMPT_VERSION_EN = "draft_reply_en-v4";
 export const TRAIN_PROMPT_VERSION = "train_piece-v4";
 export const COMPARE_PROMPT_VERSION = "compare_take-v6";
 export const EXTRACT_TAKE_PROMPT_VERSION = "extract_take-v2";
-export const PITCH_OVERLAY_VERSION = "pitch-overlay-v9";
+export const PITCH_OVERLAY_VERSION = "pitch-overlay-v10";
 /** Prisma connect_timeout is 8s and pool_timeout is 10s (`lib/prisma-pool.ts`). Thin Next JSON routes abort just after that. */
 export const API_WAIT_MS = 15_000;
 /** storage-js has no HTTP timeout; signed URL / remove are metadata JSON. */

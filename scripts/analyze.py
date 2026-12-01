@@ -65,6 +65,17 @@ def rms_frames(samples: list[float], rate: int, hop_s: float = 0.02) -> list[flo
     return out or [0.0]
 
 
+def clipping_ratio(samples: list[float], peak: float = 0.99) -> float:
+    n = len(samples)
+    if n == 0:
+        return 0.0
+    clipped = 0
+    for x in samples:
+        if x > peak or x < -peak:
+            clipped += 1
+    return clipped / n
+
+
 def onsets(rms: list[float], hop_s: float) -> list[float]:
     if len(rms) < 4:
         return []
@@ -105,9 +116,11 @@ def metrics_stdlib(samples: list[float], rate: int) -> dict:
         "rms_mean": round(rms_mean, 5),
         "rms_std": round(math.sqrt(rms_var), 5),
         "silence_ratio": round(silence_ratio, 4),
+        "clipping_ratio": round(clipping_ratio(samples), 4),
         "onset_count": len(times),
         "tempo_bpm": None if tempo_bpm is None else round(tempo_bpm, 2),
         "tempo_stability": None if tempo_stability is None else round(tempo_stability, 4),
+        "tuning_cents": None,
     }
 
 
@@ -137,15 +150,22 @@ def metrics_librosa(wav_path: str) -> dict | None:
     beat_tempo = librosa.beat.tempo(y=y, sr=sr)
     if beat_tempo is not None and len(beat_tempo):
         tempo_bpm = float(beat_tempo[0])
+    tuning_cents = None
+    try:
+        tuning_cents = round(float(librosa.estimate_tuning(y=y, sr=sr)) * 100, 1)
+    except Exception:
+        tuning_cents = None
     return {
         "backend": "librosa",
         "duration_s": round(duration_s, 3),
         "rms_mean": round(rms_mean, 5),
         "rms_std": round(rms_std, 5),
         "silence_ratio": round(silence_ratio, 4),
+        "clipping_ratio": round(float(np.mean(np.abs(y) > 0.99)) if len(y) else 0.0, 4),
         "onset_count": int(len(times)),
         "tempo_bpm": None if tempo_bpm is None else round(tempo_bpm, 2),
         "tempo_stability": None if tempo_stability is None else round(tempo_stability, 4),
+        "tuning_cents": tuning_cents,
     }
 
 

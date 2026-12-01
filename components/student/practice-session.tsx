@@ -169,7 +169,8 @@ export function PracticeClipCard({
   return (
     <article className="practice-clip">
       <header className="practice-clip-head">
-        <p className="field-label">{kindLabel(kind, t)}</p>
+        <p className="field-label">{t("pitchCheckTitle")}</p>
+        <p className="page-meta">{kindLabel(kind, t)}</p>
         {clip.tempoBpm ? <p className="page-meta">{t("practiceTempo", { bpm: Math.round(clip.tempoBpm) })}</p> : null}
       </header>
       {waiting || timedOut || clip.log.line ? (

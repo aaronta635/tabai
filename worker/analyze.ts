@@ -26,6 +26,7 @@ import {
 import { classifyAnalyzePythonError } from "../lib/analyze-metrics-error";
 import { enqueueJob } from "../lib/jobs";
 import { classifyPitchPythonError } from "../lib/pitch-error";
+import { applyTempoEstimate } from "../lib/tempo-estimate";
 import { isClaimableStatus } from "../lib/forms";
 import { prisma } from "../lib/prisma";
 import { overlayPitchIssues, pitchNotesFromMetrics, type HeardPitchNote } from "../lib/pitch-overlay";
@@ -632,8 +633,23 @@ export async function runAnalyze(submissionId: string) {
 
     let metrics: Prisma.InputJsonValue = { skipped: true };
     try {
-      const raw = await runPython(join(process.cwd(), "scripts/analyze.py"), [videoPath], "python3", ANALYZE_PYTHON_WAIT_MS);
-      metrics = JSON.parse(raw) as Prisma.InputJsonValue;
+      try {
+        await getReadyPieceModel(submission.pieceId);
+      } catch (pieceModelError) {
+        console.error(
+          "piece model tempo lookup skipped",
+          submissionId,
+          pieceModelError instanceof Error ? pieceModelError.message : pieceModelError,
+        );
+      }
+      const raw = await runPython(
+        join(process.cwd(), "scripts/analyze.py"),
+        [videoPath],
+        "python3",
+        ANALYZE_PYTHON_WAIT_MS,
+      );
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      metrics = applyTempoEstimate(parsed) as Prisma.InputJsonValue;
     } catch (error) {
       console.error("analyze.py failed", submissionId, error instanceof Error ? error.message : error);
       metrics = {

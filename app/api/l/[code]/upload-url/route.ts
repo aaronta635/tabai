@@ -3,6 +3,7 @@ import { MAX_VIDEO_BYTES } from "@/lib/constants";
 import { studentForPiece } from "@/lib/auth";
 import { shouldAttachTeacher } from "@/lib/demo-piece";
 import { prisma } from "@/lib/prisma";
+import { baseContentType, isSupportedStudentVideoMime } from "@/lib/student-video-upload";
 import { createSignedUpload } from "@/lib/storage";
 import { studentTakeFolder } from "@/lib/take-media";
 
@@ -28,10 +29,15 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
     });
   }
 
-  const body = (await request.json()) as { size?: number; contentType?: string };
+  const body = (await request.json()) as { size?: number; contentType?: string; filename?: string };
   if (!body.size || body.size > MAX_VIDEO_BYTES) {
     return NextResponse.json({ error: "file too large" }, { status: 400 });
   }
+
+  const requested =
+    typeof body.contentType === "string" ? baseContentType(body.contentType) : "";
+  const contentType =
+    requested.startsWith("video/") && isSupportedStudentVideoMime(requested) ? requested : "video/mp4";
 
   const media = await prisma.media.create({
     data: {
@@ -54,6 +60,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
       path: signed.path,
       signedUrl: signed.signedUrl,
       token: signed.token,
+      contentType,
     });
   } catch (error) {
     await prisma.media.delete({ where: { id: media.id } }).catch(() => undefined);

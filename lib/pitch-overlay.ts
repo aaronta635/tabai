@@ -2,7 +2,7 @@ import { alignWithShift, pitchDistance } from "@/lib/align";
 import { PITCH_OVERLAY_VERSION } from "@/lib/constants";
 import { bestChord, chordsInText, firstChordInText, pcName, pitchClass } from "@/lib/chord-tones";
 import { notePositionLabel, type LocaleLabel } from "@/lib/fretboard";
-import { tempoCue } from "@/lib/tempo-cue";
+import { tempoMismatch, tempoObservedLabel, tempoTargetLabel } from "@/lib/tempo-cue";
 import { isPitchErrorCode, pitchErrorCodeFromMetrics } from "@/lib/pitch-error";
 import {
   formatClock,
@@ -585,17 +585,20 @@ export function judgePitchTake(input: {
 const UNSAFE_FACT = /\b(buzz|mute|strum(?:ming|-direction)?)\b/i;
 
 function tempoIssue(context: PitchOverlayContext): CompareIssue | null {
-  const line = tempoCue(context.referenceBpm ?? null, context.takeBpm ?? null, context.locale === "en" ? "en" : "vi", {
-    allowFaster: context.allowFasterTempo === true,
-  });
-  if (!line) return null;
+  const locale = context.locale === "en" ? "en" : "vi";
+  const reference = context.referenceBpm ?? null;
+  const take = context.takeBpm ?? null;
+  const direction = tempoMismatch(reference, take);
+  if (reference == null || take == null || !direction) return null;
+  const allowFaster = context.allowFasterTempo === true;
+  if (direction === "slow" && !allowFaster) return null;
   return {
     type: "tempo_vs_target",
     bar: null,
     tStart: 0,
     tEnd: null,
-    expected: String(Math.round(context.referenceBpm ?? 0)),
-    observed: String(Math.round(context.takeBpm ?? 0)),
+    expected: tempoTargetLabel(reference, locale),
+    observed: tempoObservedLabel(take, direction, locale),
     confidence: 0.8,
     verdict: null,
     verdictAt: null,

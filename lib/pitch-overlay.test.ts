@@ -747,6 +747,24 @@ describe("overlayPitchIssues", () => {
     expect(bars.every((issue) => issue.confidence >= 0.75)).toBe(true);
   });
 
+  it("labels a slow take as too slow in practice overlay", () => {
+    const next = overlayPitchIssues(
+      emptyObs,
+      [
+        { tStart: 0.2, tEnd: 0.5, midi: 60, name: "C4" },
+        { tStart: 0.8, tEnd: 1.1, midi: 62, name: "D4" },
+        { tStart: 1.5, tEnd: 1.9, midi: 64, name: "E4" },
+      ],
+      melodyScore,
+      [],
+      [],
+      { takeBpm: 52, referenceBpm: 100, allowFasterTempo: true, locale: "en" },
+    );
+    const tempo = next.issues.find((issue) => issue.type === "tempo_vs_target");
+    expect(tempo?.observed).toMatch(/too slow/i);
+    expect(tempo?.expected).toMatch(/target/i);
+  });
+
   it("counts a tempo line inside the two-spot cap", () => {
     const long: ScoreJson = {
       ...melodyScore,

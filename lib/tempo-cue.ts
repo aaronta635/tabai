@@ -7,9 +7,35 @@ export function tempoNumber(value: unknown): number | null {
   return value;
 }
 
+export type TempoDirection = "fast" | "slow";
+
+export function tempoMismatch(
+  referenceBpm: number | null,
+  takeBpm: number | null,
+): TempoDirection | null {
+  if (referenceBpm == null || takeBpm == null) return null;
+  const ratio = (takeBpm - referenceBpm) / referenceBpm;
+  if (ratio > TEMPO_FAST_RATIO) return "fast";
+  if (ratio < -TEMPO_FAST_RATIO) return "slow";
+  return null;
+}
+
+export function tempoTargetLabel(referenceBpm: number, locale: TempoLocale) {
+  const piece = Math.round(referenceBpm);
+  if (locale === "en") return `target · ${piece} bpm`;
+  return `mục tiêu · ${piece} bpm`;
+}
+
+export function tempoObservedLabel(takeBpm: number, direction: TempoDirection, locale: TempoLocale) {
+  const take = Math.round(takeBpm);
+  if (locale === "en") {
+    return direction === "fast" ? `too fast · ${take} bpm` : `too slow · ${take} bpm`;
+  }
+  return direction === "fast" ? `quá nhanh · ${take} bpm` : `quá chậm · ${take} bpm`;
+}
+
 /**
- * The piece tempo is the teacher target. A take more than 12% faster can say slow down.
- * A slower take says play faster only when the piece flag is on.
+ * Draft letter line. Slow students are only asked to speed up when the piece allows it.
  */
 export function tempoCue(
   referenceBpm: number | null,
@@ -18,18 +44,38 @@ export function tempoCue(
   options: { allowFaster?: boolean } = {},
 ) {
   if (referenceBpm == null || takeBpm == null) return null;
-  const ratio = (takeBpm - referenceBpm) / referenceBpm;
+  const direction = tempoMismatch(referenceBpm, takeBpm);
   const piece = Math.round(referenceBpm);
   const take = Math.round(takeBpm);
-  if (ratio > TEMPO_FAST_RATIO) {
+  if (direction === "fast") {
     return locale === "en"
       ? `Tempo: the take is about ${take} bpm and the target is about ${piece} bpm. Tell the student to slow down.`
       : `Tempo: take khoảng ${take} bpm, mục tiêu khoảng ${piece} bpm. Viết "đánh chậm lại".`;
   }
-  if (options.allowFaster && ratio < -TEMPO_FAST_RATIO) {
+  if (direction === "slow" && options.allowFaster) {
     return locale === "en"
       ? `Tempo: the take is about ${take} bpm and the target is about ${piece} bpm. Tell the student to play faster.`
       : `Tempo: take khoảng ${take} bpm, mục tiêu khoảng ${piece} bpm. Viết "đánh nhanh hơn".`;
   }
   return null;
+}
+
+/** Practice pitch overlay: show both fast and slow tempo misses. */
+export function tempoPracticeCue(
+  referenceBpm: number | null,
+  takeBpm: number | null,
+  locale: TempoLocale = "vi",
+): string | null {
+  const direction = tempoMismatch(referenceBpm, takeBpm);
+  if (!direction) return null;
+  const piece = Math.round(referenceBpm ?? 0);
+  const take = Math.round(takeBpm ?? 0);
+  if (direction === "fast") {
+    return locale === "en"
+      ? `Tempo: about ${take} bpm vs target ${piece} bpm — play slower.`
+      : `Nhịp: khoảng ${take} bpm, mục tiêu ${piece} bpm — đánh chậm lại.`;
+  }
+  return locale === "en"
+    ? `Tempo: about ${take} bpm vs target ${piece} bpm — play faster.`
+    : `Nhịp: khoảng ${take} bpm, mục tiêu ${piece} bpm — đánh nhanh hơn.`;
 }

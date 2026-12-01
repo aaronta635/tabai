@@ -10,10 +10,11 @@ const fixture = vi.hoisted(() => ({
   tutorialUrl: null as string | null,
   sheetUrl: null as string | null,
   mediaSignFailed: false,
+  history: [] as { id: string; kind: string; submittedAt: Date; replies: { id: string }[] }[],
 }));
 vi.mock("@/lib/auth", () => ({ readStudentSession: async () => ({ id: "student-a", name: "Student A" }) }));
 vi.mock("@/lib/i18n", () => ({ getLocale: async () => "en", getMessages: async () => en }));
-vi.mock("@/lib/prisma", () => ({ prisma: { submission: { findMany: async () => [] } } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { submission: { findMany: async () => fixture.history } } }));
 vi.mock("@/lib/piece-view", () => ({
   loadPieceClassroom: async () => ({
     canSubmit: fixture.canSubmit,
@@ -65,4 +66,19 @@ it("shows a retry message when signing failed but media exists", async () => {
   expect(html).toContain("Couldn&#x27;t load the tutorial or score.");
   expect(html).toContain("Try again");
   expect(html).toContain('role="status"');
+});
+
+it("shows a reply as replied, not as an A–F grade", async () => {
+  fixture.history = [
+    {
+      id: "take-1",
+      kind: "take",
+      submittedAt: new Date("2026-11-20T00:00:00.000Z"),
+      replies: [{ id: "reply-1" }],
+    },
+  ];
+  const html = await pageHtml();
+  expect(html).toContain(en.student.replied);
+  expect(html).not.toMatch(/>A</);
+  fixture.history = [];
 });

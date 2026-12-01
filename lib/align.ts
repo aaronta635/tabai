@@ -23,12 +23,7 @@ function subCost(expectedMidi: number, heardMidi: number) {
   return MISMATCH;
 }
 
-function warp(i: number, j: number, n: number, m: number) {
-  if (n <= 1 || m <= 1) return 0;
-  return Math.abs((i - 1) / (n - 1) - (j - 1) / (m - 1)) * 0.75;
-}
-
-/** Pitch-class DTW. An extra or skipped note is an insertion or deletion. */
+/** Pitch-class DTW. An extra or skipped note is an insertion or deletion. Tempo drift is not a cost. */
 export function alignNotes(expected: SeqNote[], heard: SeqNote[], shift = 0): { cost: number; steps: PathStep[] } {
   const n = expected.length;
   const m = heard.length;
@@ -45,7 +40,7 @@ export function alignNotes(expected: SeqNote[], heard: SeqNote[], shift = 0): { 
   }
   for (let i = 1; i <= n; i++) {
     for (let j = 1; j <= m; j++) {
-      const diag = dp[i - 1][j - 1] + subCost(expected[i - 1].midi + shift, heard[j - 1].midi) + warp(i, j, n, m);
+      const diag = dp[i - 1][j - 1] + subCost(expected[i - 1].midi + shift, heard[j - 1].midi);
       const up = dp[i - 1][j] + INDEL;
       const left = dp[i][j - 1] + INDEL;
       if (diag <= up && diag <= left) {

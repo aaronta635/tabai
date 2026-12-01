@@ -225,6 +225,9 @@ async function applyHeardPitchOverlay(input: {
     pitch_error?: unknown;
     pitch_error_code?: unknown;
     tempo_bpm?: unknown;
+    clipping_ratio?: unknown;
+    rms_mean?: unknown;
+    tuning_cents?: unknown;
   };
   const pitchError =
     typeof metricRow.pitch_error_code === "string"
@@ -242,6 +245,9 @@ async function applyHeardPitchOverlay(input: {
       takeBpm: typeof metricRow.tempo_bpm === "number" ? metricRow.tempo_bpm : null,
       referenceBpm: typeof score?.tempoBpm === "number" ? score.tempoBpm : null,
       allowFasterTempo: score?.allowFasterTempo === true,
+      clippingRatio: typeof metricRow.clipping_ratio === "number" ? metricRow.clipping_ratio : null,
+      rmsMean: typeof metricRow.rms_mean === "number" ? metricRow.rms_mean : null,
+      tuningCents: typeof metricRow.tuning_cents === "number" ? metricRow.tuning_cents : null,
     }),
     metrics,
     heardNotes,

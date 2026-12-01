@@ -280,6 +280,7 @@
     "practiceSendThis": "Send this to teacher",
     "practiceSent": "Sent to teacher",
     "practiceCouldNotJudge": "Couldn't analyse this take.",
+    "pitchCheckTitle": "Timing and pitch check",
     "practiceTempo": "Tempo {bpm}",
     "practiceHeard": "Heard notes",
     "practiceHeardNone": "No notes detected.",

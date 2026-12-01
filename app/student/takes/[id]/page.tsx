@@ -29,7 +29,7 @@ export default async function StudentTakePage({ params }: { params: Promise<{ id
       replies: {
         orderBy: { sentAt: "desc" },
         take: 1,
-        select: { text: true, grade: true },
+        select: { text: true },
       },
       analyses: {
         orderBy: { createdAt: "desc" },
@@ -75,7 +75,6 @@ export default async function StudentTakePage({ params }: { params: Promise<{ id
         <section className="studio-panel student-reading space-y-3 pb-4">
           <div className="flex flex-wrap items-center gap-2">
             <h2>{reply ? t.student.replied : t.student.waitingReply}</h2>
-            {reply?.grade ? <span className="status-chip">{reply.grade}</span> : null}
           </div>
           {reply && take.piece.demo ? <p className="page-meta">{t.student.letterFromPara}</p> : null}
           {reply ? <p className="whitespace-pre-wrap leading-relaxed">{reply.text}</p> : null}

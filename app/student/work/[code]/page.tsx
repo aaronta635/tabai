@@ -44,7 +44,7 @@ export default async function StudentPiecePage({ params }: { params: Promise<{ c
           id: true,
           kind: true,
           submittedAt: true,
-          replies: { take: 1, select: { grade: true } },
+          replies: { take: 1, select: { id: true } },
         },
       })
     : [];
@@ -138,7 +138,7 @@ export default async function StudentPiecePage({ params }: { params: Promise<{ c
                     <span className="block font-medium">{kind}</span>
                     <span className="text-sm text-ink-soft">{formatWhen(row.submittedAt, locale)}</span>
                   </span>
-                  <span className="status-chip is-quiet">{reply ? reply.grade || t.student.replied : t.student.waitingReply}</span>
+                  <span className="status-chip is-quiet">{reply ? t.student.replied : t.student.waitingReply}</span>
                 </Link>
               );
             })}

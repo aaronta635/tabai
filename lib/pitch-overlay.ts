@@ -104,7 +104,6 @@ function sectionChords(score: ScoreJson | null) {
 const PRESENCE_WINDOW = 0.28;
 const TUNING_CENTS_BAR = 25;
 const CLIPPING_WEAK = 0.02;
-const NOTE_CONFIDENCE_WEAK = 0.35;
 const FACT_CONFIDENCE_MIN = 0.75;
 const MAX_FACT_BARS = 2;
 
@@ -154,21 +153,6 @@ function chordConfidence(rootEnergy: number) {
   return clamp01(1 - rootEnergy / 0.25);
 }
 
-function medianNoteConfidence(notes: HeardPitchNote[]) {
-  const values = notes
-    .map((note) => note.confidence)
-    .filter((value): value is number => typeof value === "number" && Number.isFinite(value))
-    .sort((a, b) => a - b);
-  if (values.length === 0) return null;
-  const mid = Math.floor(values.length / 2);
-  const odd = values.length % 2 === 1 ? values[mid] : null;
-  if (odd != null) return odd;
-  const lo = values[mid - 1];
-  const hi = values[mid];
-  if (lo == null || hi == null) return lo ?? hi ?? null;
-  return (lo + hi) / 2;
-}
-
 function recordingTip(locale: LocaleLabel) {
   return locale === "en"
     ? "Move the phone closer and record in a quiet room."
@@ -180,28 +164,21 @@ function checkHint(tStart: number, locale: LocaleLabel) {
   return locale === "en" ? `Check this part at ${clock}.` : `Nghe lại đoạn ${clock}.`;
 }
 
-function recordingIsWeak(input: {
-  clippingRatio?: number | null;
-  noteConfidence?: number | null;
-}) {
-  if (input.clippingRatio != null && input.clippingRatio >= CLIPPING_WEAK) return true;
-  if (input.noteConfidence != null && input.noteConfidence < NOTE_CONFIDENCE_WEAK) return true;
-  return false;
+function recordingIsWeak(input: { clippingRatio?: number | null }) {
+  return input.clippingRatio != null && input.clippingRatio >= CLIPPING_WEAK;
 }
 
-function gatePitchIssues(issues: CompareIssue[], locale: LocaleLabel) {
-  const scored = issues.map((issue) => ({
-    ...issue,
-    confidence: issue.confidence,
-  }));
-  const strong = scored
+function gatePitchIssues(issues: CompareIssue[], locale: LocaleLabel, reserved: CompareIssue | null = null) {
+  const slots = reserved ? Math.max(MAX_FACT_BARS - 1, 0) : MAX_FACT_BARS;
+  const strong = issues
     .filter((issue) => issue.confidence >= FACT_CONFIDENCE_MIN)
     .sort((a, b) => b.confidence - a.confidence)
-    .slice(0, MAX_FACT_BARS);
-  const dropped = scored.find((issue) => issue.confidence < FACT_CONFIDENCE_MIN && issue.tStart != null);
+    .slice(0, slots);
+  const dropped = issues.find((issue) => issue.confidence < FACT_CONFIDENCE_MIN && issue.tStart != null);
+  const kept = reserved ? [reserved, ...strong] : strong;
   return {
-    kept: strong,
-    hint: strong.length === 0 && dropped?.tStart != null ? checkHint(dropped.tStart, locale) : null,
+    kept,
+    hint: kept.length === 0 && dropped?.tStart != null ? checkHint(dropped.tStart, locale) : null,
   };
 }
 
@@ -239,19 +216,14 @@ function tuningIssue(heard: HeardPitchNote[], semitonesFlat: number, alignmentCo
   };
 }
 
-function centsTuneIssue(heard: HeardPitchNote[], cents: number, locale: LocaleLabel): CompareIssue {
-  const abs = Math.round(Math.abs(cents));
-  const flat = cents < 0;
+function centsTuneIssue(heard: HeardPitchNote[], locale: LocaleLabel): CompareIssue {
   return {
     type: "wrong_pitch_semitone",
     bar: null,
     tStart: heard[0]?.tStart ?? 0,
     tEnd: null,
     expected: locale === "en" ? "in tune" : "đúng dây",
-    observed:
-      locale === "en"
-        ? `tune your guitar — about ${abs} cents ${flat ? "flat" : "sharp"}`
-        : `chỉnh dây guitar — lệch khoảng ${abs} xen, ${flat ? "chùng" : "căng"}`,
+    observed: locale === "en" ? "tune your guitar" : "chỉnh dây guitar",
     confidence: 0.95,
     verdict: null,
     verdictAt: null,
@@ -599,7 +571,6 @@ export function judgePitchTake(input: {
   durationS?: number | null;
   matchedRatio?: number | null;
   clippingRatio?: number | null;
-  noteConfidence?: number | null;
 }): "ok" | "weak" {
   if (input.pitchError) return "weak";
   if (recordingIsWeak(input)) return "weak";
@@ -667,11 +638,7 @@ export function overlayPitchIssues(
   const locale: LocaleLabel = context.locale === "en" ? "en" : "vi";
   const other = keptGeminiIssues(observations.issues);
   const usable = usableNotes(heard);
-  const noteConfidence = medianNoteConfidence(usable);
-  const recordingWeak = recordingIsWeak({
-    clippingRatio: context.clippingRatio,
-    noteConfidence,
-  });
+  const recordingWeak = recordingIsWeak({ clippingRatio: context.clippingRatio });
   if (recordingWeak) {
     return {
       ...observations,
@@ -689,11 +656,12 @@ export function overlayPitchIssues(
       silenceRatio: context.silenceRatio,
       durationS: context.durationS,
     });
-    const tune = centsTuneIssue(usable, cents, locale);
+    const tune = centsTuneIssue(usable, locale);
+    const tempo = pitchJudge === "weak" ? null : tempoIssue(context);
     return {
       ...observations,
       pitchJudge,
-      issues: pitchJudge === "weak" ? other : [...other, tune],
+      issues: pitchJudge === "weak" ? other : [...other, tune, ...(tempo ? [tempo] : [])],
     };
   }
 
@@ -725,10 +693,9 @@ export function overlayPitchIssues(
     durationS: context.durationS,
     matchedRatio,
     clippingRatio: context.clippingRatio,
-    noteConfidence,
   });
   const tempo = pitchJudge === "weak" ? null : tempoIssue(context);
-  const gated = gatePitchIssues(tempo ? [...pitchIssues, tempo] : pitchIssues, locale);
+  const gated = gatePitchIssues(pitchIssues, locale, tempo);
   return {
     ...observations,
     pitchJudge,

@@ -632,9 +632,27 @@ describe("overlayPitchIssues", () => {
       { tuningCents: -40, locale: "en" },
     );
     expect(next.issues.filter((issue) => issue.type === "wrong_pitch_semitone")).toEqual([
-      expect.objectContaining({ observed: "tune your guitar — about 40 cents flat" }),
+      expect.objectContaining({ observed: "tune your guitar" }),
     ]);
     expect(next.issues.filter((issue) => issue.type === "melody_note_missing")).toEqual([]);
+  });
+
+  it("does not call a wrapped +40-cent reading sharp", () => {
+    const next = overlayPitchIssues(
+      emptyObs,
+      [
+        { tStart: 0.2, tEnd: 0.5, midi: 60, name: "C4" },
+        { tStart: 0.8, tEnd: 1.1, midi: 64, name: "E4" },
+        { tStart: 1.5, tEnd: 1.9, midi: 67, name: "G4" },
+      ],
+      melodyScore,
+      [],
+      [],
+      { tuningCents: 40, locale: "en" },
+    );
+    const tune = next.issues.find((issue) => issue.type === "wrong_pitch_semitone");
+    expect(tune?.observed).toBe("tune your guitar");
+    expect(tune?.observed).not.toMatch(/sharp|flat|cents/i);
   });
 
   it("writes a Vietnamese tune line without English words", () => {
@@ -648,12 +666,42 @@ describe("overlayPitchIssues", () => {
       melodyScore,
       [],
       [],
-      { tuningCents: -40, locale: "vi" },
+      { tuningCents: 40, locale: "vi" },
     );
     const tune = next.issues.find((issue) => issue.type === "wrong_pitch_semitone");
     expect(tune?.expected).toBe("đúng dây");
-    expect(tune?.observed).toBe("chỉnh dây guitar — lệch khoảng 40 xen, chùng");
-    expect(tune?.observed).not.toMatch(/cents|tune|flat|sharp/i);
+    expect(tune?.observed).toBe("chỉnh dây guitar");
+    expect(tune?.observed).not.toMatch(/cents|tune|flat|sharp|xen|chùng|căng/i);
+  });
+
+  it("keeps tempo with the tune line and skips missed notes", () => {
+    const long: ScoreJson = {
+      ...melodyScore,
+      sections: [
+        {
+          name: "A",
+          startBar: 1,
+          endBar: 2,
+          chords: [],
+          melodyNotes: ["C4", "D4", "E4", "F4", "G4", "A4"],
+          lyrics: null,
+        },
+      ],
+    };
+    const next = overlayPitchIssues(
+      emptyObs,
+      [
+        { tStart: 0.2, tEnd: 0.5, midi: 60, name: "C4" },
+        { tStart: 0.8, tEnd: 1.1, midi: 62, name: "D4" },
+        { tStart: 1.5, tEnd: 1.9, midi: 64, name: "E4" },
+      ],
+      long,
+      [],
+      [],
+      { tuningCents: -40, takeBpm: 110, referenceBpm: 80, locale: "en" },
+    );
+    expect(next.issues.map((issue) => issue.type)).toEqual(["wrong_pitch_semitone", "tempo_vs_target"]);
+    expect(next.issues.filter((issue) => issue.type === "melody_note_missing")).toEqual([]);
   });
 
   it("does not write a tune line for a 10-cent offset", () => {
@@ -732,6 +780,8 @@ describe("overlayPitchIssues", () => {
         issue.type === "tempo_vs_target",
     );
     expect(spots.length).toBeLessThanOrEqual(2);
+    expect(spots.some((issue) => issue.type === "tempo_vs_target")).toBe(true);
+    expect(spots.filter((issue) => issue.type === "melody_note_missing")).toHaveLength(1);
   });
 
   it("drops messy melody pairings below the 0.75 bar instead of always keeping them", () => {
@@ -782,9 +832,8 @@ describe("overlayPitchIssues", () => {
 });
 
 describe("judgePitchTake", () => {
-  it("marks clipping and low note confidence as weak, not a quiet RMS", () => {
+  it("marks clipping as weak, not a quiet RMS or soft notes", () => {
     expect(judgePitchTake({ usable: 8, clippingRatio: 0.05 })).toBe("weak");
-    expect(judgePitchTake({ usable: 8, noteConfidence: 0.2 })).toBe("weak");
     expect(judgePitchTake({ usable: 8 })).toBe("ok");
   });
 
@@ -792,9 +841,9 @@ describe("judgePitchTake", () => {
     const next = overlayPitchIssues(
       emptyObs,
       [
-        { tStart: 0.2, tEnd: 0.5, midi: 60, name: "C4" },
-        { tStart: 0.8, tEnd: 1.1, midi: 64, name: "E4" },
-        { tStart: 1.5, tEnd: 1.9, midi: 67, name: "G4" },
+        { tStart: 0.2, tEnd: 0.5, midi: 60, name: "C4", confidence: 0.3 },
+        { tStart: 0.8, tEnd: 1.1, midi: 64, name: "E4", confidence: 0.3 },
+        { tStart: 1.5, tEnd: 1.9, midi: 67, name: "G4", confidence: 0.3 },
       ],
       melodyScore,
       [],

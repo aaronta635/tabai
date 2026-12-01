@@ -7,6 +7,12 @@ import { TakeRecorder } from "@/components/student/take-recorder";
 import { ParaIcon } from "@/components/ui/para-icon";
 import { API_WAIT_MS, MAX_CLIP_SECONDS, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MEDIA_PUT_WAIT_MS } from "@/lib/constants";
 import { requiredText, submissionNote } from "@/lib/forms";
+import {
+  readUploadPutError,
+  studentUploadErrorMessage,
+  uploadPutHeaders,
+  uploadSignBody,
+} from "@/lib/student-video-upload";
 import { fetchWithServiceWait } from "@/lib/service-wait";
 
 type Kind = "take" | "practice" | "overdub";
@@ -34,6 +40,7 @@ type JsonBag = {
   fields?: { name?: boolean; contactHandle?: boolean };
   signedUrl?: string;
   mediaId?: string;
+  contentType?: string;
   page?: string;
 };
 
@@ -172,15 +179,20 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            size: picked.size,
-            contentType: picked.type || "video/mp4",
-          }),
+          body: JSON.stringify(uploadSignBody(picked)),
         },
         API_WAIT_MS,
       );
       const signed = await readJson(sign);
-      if (!sign.ok) throw new Error(signed.error ?? "sign failed");
+      if (!sign.ok) {
+        const msg =
+          signed.error === "file too large"
+            ? t(kind === "overdub" ? "tooBigClip" : "tooBig")
+            : signed.error === "unsupported video type"
+              ? t("uploadUnsupported")
+              : (signed.error ?? "sign failed");
+        throw new Error(msg);
+      }
       if (typeof signed.signedUrl !== "string" || typeof signed.mediaId !== "string") {
         throw new Error("sign failed");
       }
@@ -190,12 +202,15 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
         signed.signedUrl,
         {
           method: "PUT",
-          headers: { "Content-Type": picked.type || "video/mp4" },
+          headers: uploadPutHeaders(picked, signed.contentType),
           body: picked,
         },
         MEDIA_PUT_WAIT_MS,
       );
-      if (!put.ok) throw new Error("upload failed");
+      if (!put.ok) {
+        const key = await readUploadPutError(put);
+        throw new Error(studentUploadErrorMessage(key, t));
+      }
 
       const note = submissionNote(String(data.get("note") ?? ""));
       if (note === undefined) {

@@ -32,9 +32,15 @@ export function parsePitchStdout(raw: string) {
   return JSON.parse(json) as { notes?: HeardPitchNote[]; error?: string; error_code?: string };
 }
 
-export function runPython(script: string, args: string[], binary: string, ms: number) {
+export function runPython(
+  script: string,
+  args: string[],
+  binary: string,
+  ms: number,
+  env: NodeJS.ProcessEnv = process.env,
+) {
   return new Promise<string>((resolve, reject) => {
-    const child = spawn(binary, [script, ...args], { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(binary, [script, ...args], { stdio: ["ignore", "pipe", "pipe"], env });
     let out = "";
     let err = "";
     const timer = setTimeout(() => {

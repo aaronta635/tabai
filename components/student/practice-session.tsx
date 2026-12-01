@@ -13,6 +13,12 @@ import { TakeRecorder } from "@/components/student/take-recorder";
 import { isOpenAnalyze } from "@/lib/analyze-status";
 import { API_WAIT_MS, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MEDIA_PUT_WAIT_MS, PITCH_CHECK_WAIT_MS } from "@/lib/constants";
 import type { SheetSyncJson } from "@/lib/score-model";
+import {
+  readUploadPutError,
+  studentUploadErrorMessage,
+  uploadPutHeaders,
+  uploadSignBody,
+} from "@/lib/student-video-upload";
 import { fetchWithServiceWait } from "@/lib/service-wait";
 import { pitchCheckStillWaiting, pitchCheckTimedOut, type StudentPitchClip } from "@/lib/student-pitch";
 
@@ -21,6 +27,7 @@ type JsonBag = {
   signedUrl?: string;
   mediaId?: string;
   submissionId?: string;
+  contentType?: string;
 };
 
 async function readJson(res: Response): Promise<JsonBag> {
@@ -59,18 +66,30 @@ async function mediaDuration(file: File) {
   }
 }
 
-async function submitPractice(code: string, file: File) {
+async function submitPractice(
+  code: string,
+  file: File,
+  t: (key: "uploadUnsupported" | "uploadTooLarge" | "uploadTimeout" | "uploadFailed" | "tooBig") => string,
+) {
   const sign = await fetchWithServiceWait(
     `/api/l/${code}/upload-url`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ size: file.size, contentType: file.type || "video/mp4" }),
+      body: JSON.stringify(uploadSignBody(file)),
     },
     API_WAIT_MS,
   );
   const signed = await readJson(sign);
-  if (!sign.ok) throw new Error(signed.error ?? "sign failed");
+  if (!sign.ok) {
+    const msg =
+      signed.error === "file too large"
+        ? t("tooBig")
+        : signed.error === "unsupported video type"
+          ? t("uploadUnsupported")
+          : (signed.error ?? "sign failed");
+    throw new Error(msg);
+  }
   if (typeof signed.signedUrl !== "string" || typeof signed.mediaId !== "string") {
     throw new Error("sign failed");
   }
@@ -78,12 +97,15 @@ async function submitPractice(code: string, file: File) {
     signed.signedUrl,
     {
       method: "PUT",
-      headers: { "Content-Type": file.type || "video/mp4" },
+      headers: uploadPutHeaders(file, signed.contentType),
       body: file,
     },
     MEDIA_PUT_WAIT_MS,
   );
-  if (!put.ok) throw new Error("upload failed");
+  if (!put.ok) {
+    const key = await readUploadPutError(put);
+    throw new Error(studentUploadErrorMessage(key, t));
+  }
   const complete = await fetchWithServiceWait(
     `/api/l/${code}/complete`,
     {
@@ -296,7 +318,7 @@ export function PracticeSession({
     setPhase("sign");
     try {
       setPhase("upload");
-      const submissionId = await submitPractice(code, file);
+      const submissionId = await submitPractice(code, file, t);
       setPhase("save");
       const res = await fetchWithServiceWait(`/api/student/takes/${submissionId}/pitch`, {}, API_WAIT_MS);
       const clip = res.ok ? ((await res.json()) as StudentPitchClip) : null;

@@ -147,7 +147,11 @@ it.each(["take", "overdub"] as const)("studio %s submits the existing signed-upl
   await user.click(send);
   expect(fetchMock).toHaveBeenCalledTimes(3);
   expect(fetchMock.mock.calls[0][0]).toBe("/api/l/song1/upload-url");
-  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ size: file.size, contentType: "video/webm" });
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+    size: file.size,
+    filename: file.name,
+    contentType: "video/webm",
+  });
   expect(fetchMock.mock.calls[1][0]).toBe("http://127.0.0.1/synthetic-upload");
   expect(fetchMock.mock.calls[1][1]).toMatchObject({ method: "PUT", headers: { "Content-Type": "video/webm" }, body: file });
   expect(fetchMock.mock.calls[1][1].signal).toBeInstanceOf(AbortSignal);

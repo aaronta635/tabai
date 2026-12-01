@@ -3,6 +3,7 @@ import { MAX_VIDEO_BYTES } from "@/lib/constants";
 import { studentForPiece } from "@/lib/auth";
 import { shouldAttachTeacher } from "@/lib/demo-piece";
 import { prisma } from "@/lib/prisma";
+import { videoMimeFromFilename } from "@/lib/student-video-upload";
 import { createSignedUpload } from "@/lib/storage";
 import { studentTakeFolder } from "@/lib/take-media";
 
@@ -28,9 +29,17 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
     });
   }
 
-  const body = (await request.json()) as { size?: number; contentType?: string };
+  const body = (await request.json()) as { size?: number; contentType?: string; filename?: string };
   if (!body.size || body.size > MAX_VIDEO_BYTES) {
     return NextResponse.json({ error: "file too large" }, { status: 400 });
+  }
+
+  const filename = String(body.filename ?? "").trim();
+  const sniffed = filename ? videoMimeFromFilename(filename) : null;
+  const requested = typeof body.contentType === "string" ? body.contentType.split(";")[0]?.trim() : "";
+  const contentType = sniffed ?? (requested || "video/mp4");
+  if (!sniffed && filename && !requested.startsWith("video/")) {
+    return NextResponse.json({ error: "unsupported video type" }, { status: 400 });
   }
 
   const media = await prisma.media.create({
@@ -54,6 +63,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
       path: signed.path,
       signedUrl: signed.signedUrl,
       token: signed.token,
+      contentType,
     });
   } catch (error) {
     await prisma.media.delete({ where: { id: media.id } }).catch(() => undefined);

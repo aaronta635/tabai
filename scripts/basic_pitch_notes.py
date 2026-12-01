@@ -64,6 +64,7 @@ def main() -> int:
                 "tEnd": round(end, 3),
                 "midi": round(pitch, 2),
                 "name": midi_name(pitch),
+                "confidence": round(amplitude, 3),
             }
         )
     notes.sort(key=lambda row: row["tStart"])

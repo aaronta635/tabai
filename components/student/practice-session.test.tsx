@@ -67,6 +67,7 @@ it("sends a chosen practice clip to the teacher without recording again", async 
   sendPracticeToTeacher.mockResolvedValueOnce({ ok: true, id: "sub-1", already: false, pieceCode: "song1" });
   const onSent = vi.fn();
   renderWithIntl(<PracticeClipCard clip={clip} onSent={onSent} />, ["student"]);
+  expect(screen.getByText("Timing and pitch check")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Send this to teacher" }));
   expect(sendPracticeToTeacher).toHaveBeenCalledWith("sub-1");
   expect(onSent).toHaveBeenCalledWith({ ...clip, kind: "take" });

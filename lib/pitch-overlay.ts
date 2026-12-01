@@ -5,6 +5,7 @@ import { notePositionLabel, type LocaleLabel } from "@/lib/fretboard";
 import { tempoCue } from "@/lib/tempo-cue";
 import { isPitchErrorCode, pitchErrorCodeFromMetrics } from "@/lib/pitch-error";
 import {
+  formatClock,
   midiFromNote,
   type CompareIssue,
   type CompareObservations,
@@ -21,6 +22,7 @@ export type HeardPitchNote = {
   string?: number;
   fret?: number;
   visible?: boolean;
+  confidence?: number;
 };
 
 export function pitchNotesFromMetrics(metrics: unknown): HeardPitchNote[] {
@@ -99,7 +101,13 @@ function sectionChords(score: ScoreJson | null) {
   return score.sections.flatMap((section) => section.chords);
 }
 
-const PRESENCE_WINDOW = 0.15;
+const PRESENCE_WINDOW = 0.28;
+const TUNING_CENTS_BAR = 25;
+const CLIPPING_WEAK = 0.02;
+const RMS_WEAK = 0.015;
+const NOTE_CONFIDENCE_WEAK = 0.35;
+const FACT_CONFIDENCE_MIN = 0.75;
+const MAX_FACT_BARS = 2;
 
 type LickMismatch = {
   want: HeardPitchNote;
@@ -127,6 +135,79 @@ function evidence(partial: Partial<FactEvidence>): FactEvidence {
   };
 }
 
+function clamp01(value: number) {
+  return Math.min(1, Math.max(0, value));
+}
+
+function missConfidence(energy: number, onset: number, semitone: boolean) {
+  const absent = 1 - Math.min(1, energy);
+  if (semitone) return clamp01(0.75 * absent + 0.25 * Math.min(1, Math.max(onset, 0.4)));
+  return clamp01(0.85 * absent + 0.1 * onset);
+}
+
+function chordConfidence(rootEnergy: number) {
+  return clamp01(1 - rootEnergy / 0.25);
+}
+
+function medianNoteConfidence(notes: HeardPitchNote[]) {
+  const values = notes
+    .map((note) => note.confidence)
+    .filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+    .sort((a, b) => a - b);
+  if (values.length === 0) return null;
+  const mid = Math.floor(values.length / 2);
+  const odd = values.length % 2 === 1 ? values[mid] : null;
+  if (odd != null) return odd;
+  const lo = values[mid - 1];
+  const hi = values[mid];
+  if (lo == null || hi == null) return lo ?? hi ?? null;
+  return (lo + hi) / 2;
+}
+
+function detuneNotes(notes: HeardPitchNote[], cents: number | null | undefined) {
+  if (cents == null || !Number.isFinite(cents) || Math.abs(cents) >= TUNING_CENTS_BAR) return notes;
+  const shift = cents / 100;
+  return notes.map((note) => ({ ...note, midi: note.midi - shift }));
+}
+
+function recordingTip(locale: LocaleLabel) {
+  return locale === "en"
+    ? "Move the phone closer and record in a quiet room."
+    : "Đưa điện thoại lại gần và thu ở chỗ yên.";
+}
+
+function checkHint(tStart: number, locale: LocaleLabel) {
+  const clock = formatClock(tStart);
+  return locale === "en" ? `Check this part at ${clock}.` : `Nghe lại đoạn ${clock}.`;
+}
+
+function recordingIsWeak(input: {
+  clippingRatio?: number | null;
+  rmsMean?: number | null;
+  noteConfidence?: number | null;
+}) {
+  if (input.clippingRatio != null && input.clippingRatio >= CLIPPING_WEAK) return true;
+  if (input.rmsMean != null && input.rmsMean > 0 && input.rmsMean < RMS_WEAK) return true;
+  if (input.noteConfidence != null && input.noteConfidence < NOTE_CONFIDENCE_WEAK) return true;
+  return false;
+}
+
+function gatePitchIssues(issues: CompareIssue[], locale: LocaleLabel) {
+  const scored = issues.map((issue) => ({
+    ...issue,
+    confidence: issue.confidence,
+  }));
+  const strong = scored
+    .filter((issue) => issue.confidence >= FACT_CONFIDENCE_MIN)
+    .sort((a, b) => b.confidence - a.confidence)
+    .slice(0, MAX_FACT_BARS);
+  const dropped = scored.find((issue) => issue.confidence < FACT_CONFIDENCE_MIN && issue.tStart != null);
+  return {
+    kept: strong,
+    hint: strong.length === 0 && dropped?.tStart != null ? checkHint(dropped.tStart, locale) : null,
+  };
+}
+
 function scoreNoteLabel(note: { midi: number; name?: string }, locale: LocaleLabel) {
   return notePositionLabel({ midi: note.midi, name: note.name }, locale);
 }
@@ -139,7 +220,7 @@ function shiftIssue(heard: HeardPitchNote[], shift: number, alignmentCost: numbe
     tEnd: null,
     expected: "original pitch",
     observed: `+${shift} semitones`,
-    confidence: 0.8,
+    confidence: 0.9,
     verdict: null,
     verdictAt: null,
     evidence: evidence({ alignmentCost, pitchClassEnergy: 1, onsetProbability: 1 }),
@@ -154,10 +235,30 @@ function tuningIssue(heard: HeardPitchNote[], semitonesFlat: number, alignmentCo
     tEnd: null,
     expected: "original pitch",
     observed: `tuned ${Math.abs(semitonesFlat)} semitone flat`,
-    confidence: 0.8,
+    confidence: 0.95,
     verdict: null,
     verdictAt: null,
     evidence: evidence({ alignmentCost, pitchClassEnergy: 0, onsetProbability: 1 }),
+  };
+}
+
+function centsTuneIssue(heard: HeardPitchNote[], cents: number, locale: LocaleLabel): CompareIssue {
+  const abs = Math.round(Math.abs(cents));
+  const flat = cents < 0;
+  return {
+    type: "wrong_pitch_semitone",
+    bar: null,
+    tStart: heard[0]?.tStart ?? 0,
+    tEnd: null,
+    expected: "original pitch",
+    observed:
+      locale === "en"
+        ? `about ${abs} cents ${flat ? "flat" : "sharp"}`
+        : `lệch khoảng ${abs} cents ${flat ? "chùng" : "căng"}`,
+    confidence: 0.95,
+    verdict: null,
+    verdictAt: null,
+    evidence: evidence({ pitchClassEnergy: 0, alignmentCost: null, onsetProbability: 1 }),
   };
 }
 
@@ -175,7 +276,7 @@ function issuesFromLick(
     tEnd: got?.tEnd ?? null,
     expected: scoreNoteLabel(want, locale),
     observed: semitone && got ? scoreNoteLabel(got, locale) : "missing",
-    confidence: 0.8,
+    confidence: missConfidence(energy, onset, semitone),
     verdict: null,
     verdictAt: null,
     evidence: evidence({
@@ -207,7 +308,7 @@ function rankMismatches(rows: LickMismatch[]) {
       const distance = (row: LickMismatch) => (row.got ? pitchDistance(row.want.midi, row.got.midi) : 6);
       return distance(b) - distance(a);
     })
-    .slice(0, 4);
+    .slice(0, 8);
 }
 
 /** Align the expected sequence, then flag a note only when its pitch is absent nearby. */
@@ -433,7 +534,7 @@ function chordIssues(
   const useSpans = Boolean(spans && windows.length >= 2 && spans.length === windows.length);
   const limited = windows.slice(0, 8);
   const issues: CompareIssue[] = [];
-  for (let i = 0; i < limited.length && issues.length < 4; i++) {
+  for (let i = 0; i < limited.length && issues.length < 8; i++) {
     const cue = limited[i];
     const parsed = firstChordInText(cue.topic) || firstChordInText(cue.instruction);
     if (!parsed) continue;
@@ -456,7 +557,7 @@ function chordIssues(
       tEnd: stamp.tEnd,
       expected: parsed.symbol,
       observed: "not ringing",
-      confidence: 0.8,
+      confidence: chordConfidence(rootEnergy),
       verdict: null,
       verdictAt: null,
       evidence: evidence({ pitchClassEnergy: rootEnergy, alignmentCost: null, onsetProbability: null }),
@@ -473,6 +574,9 @@ export type PitchOverlayContext = {
   takeBpm?: number | null;
   referenceBpm?: number | null;
   allowFasterTempo?: boolean;
+  clippingRatio?: number | null;
+  rmsMean?: number | null;
+  tuningCents?: number | null;
 };
 
 export function judgePitchTake(input: {
@@ -481,8 +585,12 @@ export function judgePitchTake(input: {
   silenceRatio?: number | null;
   durationS?: number | null;
   matchedRatio?: number | null;
+  clippingRatio?: number | null;
+  rmsMean?: number | null;
+  noteConfidence?: number | null;
 }): "ok" | "weak" {
   if (input.pitchError) return "weak";
+  if (recordingIsWeak(input)) return "weak";
   if (input.usable < 3) return "weak";
   const duration = input.durationS ?? 0;
   const silence = input.silenceRatio ?? 0;
@@ -533,8 +641,8 @@ function keptGeminiIssues(issues: CompareIssue[]) {
 
 /**
  * Basic Pitch is the pitch source. Gemini does not write tempo, chord, or melody facts.
- * A missing melody note is a pitch class absent within 150ms. A 1-semitone miss is a teacher bar.
- * A flat guitar is a tuning offset, not a capo. Chord facts only say the expected chord did not ring.
+ * A missing melody note is a pitch class absent within 280ms. A 1-semitone miss is a teacher bar.
+ * Cents of detune are a tune line, not per-note misses. Chord facts only say the expected chord did not ring.
  */
 export function overlayPitchIssues(
   observations: CompareObservations,
@@ -547,39 +655,77 @@ export function overlayPitchIssues(
   const locale: LocaleLabel = context.locale === "en" ? "en" : "vi";
   const other = keptGeminiIssues(observations.issues);
   const usable = usableNotes(heard);
+  const noteConfidence = medianNoteConfidence(usable);
+  const recordingWeak = recordingIsWeak({
+    clippingRatio: context.clippingRatio,
+    rmsMean: context.rmsMean,
+    noteConfidence,
+  });
+  if (recordingWeak) {
+    return {
+      ...observations,
+      pitchJudge: "weak",
+      issues: other,
+      nextPractice: recordingTip(locale),
+    };
+  }
+
+  const cents = context.tuningCents;
+  if (cents != null && Number.isFinite(cents) && Math.abs(cents) >= TUNING_CENTS_BAR) {
+    const pitchJudge = judgePitchTake({
+      usable: usable.length,
+      pitchError: context.pitchError,
+      silenceRatio: context.silenceRatio,
+      durationS: context.durationS,
+    });
+    const tune = centsTuneIssue(usable, cents, locale);
+    return {
+      ...observations,
+      pitchJudge,
+      issues: pitchJudge === "weak" ? other : [...other, tune],
+    };
+  }
+
+  const shifted = detuneNotes(heard, cents);
+  const shiftedUsable = usableNotes(shifted);
   const melody = expectedMelody(score);
   const chords = sectionChords(score);
   let matchedRatio: number | null = null;
   let pitchIssues: CompareIssue[] = [];
-  if (usable.length >= 3) {
+  if (shiftedUsable.length >= 3) {
     if (tutorialNotes.length >= 3 && isMostlyMelody(tutorialNotes)) {
-      const compared = tutorialCompare(heard, tutorialNotes);
+      const compared = tutorialCompare(shifted, tutorialNotes);
       if (compared) {
         matchedRatio = compared.matchedRatio;
-        pitchIssues = issuesFromLick(compared, usable, locale);
+        pitchIssues = issuesFromLick(compared, shiftedUsable, locale);
       }
     } else if (melody.length >= 3 && melody.length >= chords.length) {
-      const compared = melodyCompare(heard, score);
+      const compared = melodyCompare(shifted, score);
       if (compared) {
         matchedRatio = compared.matchedRatio;
-        pitchIssues = issuesFromLick(compared, usable, locale);
+        pitchIssues = issuesFromLick(compared, shiftedUsable, locale);
       }
     } else {
-      pitchIssues = chordIssues(heard, score, cues, tutorialNotes);
+      pitchIssues = chordIssues(shifted, score, cues, tutorialNotes);
     }
   }
+  const gated = gatePitchIssues(pitchIssues, locale);
   const pitchJudge = judgePitchTake({
     usable: usable.length,
     pitchError: context.pitchError,
     silenceRatio: context.silenceRatio,
     durationS: context.durationS,
     matchedRatio,
+    clippingRatio: context.clippingRatio,
+    rmsMean: context.rmsMean,
+    noteConfidence,
   });
-  const tempo = tempoIssue(context);
-  const base = pitchJudge === "weak" ? other : [...other, ...pitchIssues];
+  const tempo = pitchJudge === "weak" ? null : tempoIssue(context);
+  const base = pitchJudge === "weak" ? other : [...other, ...gated.kept];
   return {
     ...observations,
     pitchJudge,
+    nextPractice: gated.hint || observations.nextPractice || "",
     issues: tempo ? [...base, tempo] : base,
   };
 }

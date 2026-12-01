@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { overlayPitchIssues, pitchNotesFromMetrics, needsPitchOverlay, mapTutorialTime } from "@/lib/pitch-overlay";
+import { overlayPitchIssues, pitchNotesFromMetrics, needsPitchOverlay, mapTutorialTime, judgePitchTake } from "@/lib/pitch-overlay";
 import { PITCH_OVERLAY_VERSION } from "@/lib/constants";
 import type { CompareObservations, ScoreJson } from "@/lib/score-model";
 
@@ -581,6 +581,108 @@ describe("overlayPitchIssues", () => {
       [{ tStart: 0, tEnd: 10, topic: "Am to G", instruction: "Am to G", bar: null }],
     );
     expect(next.issues.filter((issue) => issue.type === "chord")).toEqual([]);
+  });
+
+  it("refuses a clipped recording instead of writing note bars", () => {
+    const next = overlayPitchIssues(
+      emptyObs,
+      [
+        { tStart: 0.2, tEnd: 0.5, midi: 60, name: "C4" },
+        { tStart: 0.8, tEnd: 1.1, midi: 62, name: "D4" },
+        { tStart: 1.5, tEnd: 1.9, midi: 67, name: "G4" },
+      ],
+      melodyScore,
+      [],
+      [],
+      { clippingRatio: 0.08, locale: "en" },
+    );
+    expect(next.pitchJudge).toBe("weak");
+    expect(next.issues.filter((issue) => issue.type === "melody_note_missing")).toEqual([]);
+    expect(next.nextPractice).toMatch(/quiet room/i);
+  });
+
+  it("writes one tune line when the guitar is about 40 cents flat", () => {
+    const next = overlayPitchIssues(
+      emptyObs,
+      [
+        { tStart: 0.2, tEnd: 0.5, midi: 60, name: "C4" },
+        { tStart: 0.8, tEnd: 1.1, midi: 64, name: "E4" },
+        { tStart: 1.5, tEnd: 1.9, midi: 67, name: "G4" },
+      ],
+      melodyScore,
+      [],
+      [],
+      { tuningCents: -40, locale: "en" },
+    );
+    expect(next.issues.filter((issue) => issue.type === "wrong_pitch_semitone")).toEqual([
+      expect.objectContaining({ observed: "about 40 cents flat" }),
+    ]);
+    expect(next.issues.filter((issue) => issue.type === "melody_note_missing")).toEqual([]);
+  });
+
+  it("shifts a 10-cent offset before comparing instead of writing a tune line", () => {
+    const next = overlayPitchIssues(
+      emptyObs,
+      [
+        { tStart: 0.2, tEnd: 0.5, midi: 60.1, name: "C4" },
+        { tStart: 0.8, tEnd: 1.1, midi: 64.1, name: "E4" },
+        { tStart: 1.5, tEnd: 1.9, midi: 67.1, name: "G4" },
+      ],
+      melodyScore,
+      [],
+      [],
+      { tuningCents: 10, locale: "en" },
+    );
+    expect(next.issues.filter((issue) => issue.type === "wrong_pitch_semitone")).toEqual([]);
+    expect(next.issues.filter((issue) => issue.type === "melody_note_missing")).toEqual([]);
+  });
+
+  it("keeps at most two confident bars", () => {
+    const long: ScoreJson = {
+      ...melodyScore,
+      sections: [
+        {
+          name: "A",
+          startBar: 1,
+          endBar: 2,
+          chords: [],
+          melodyNotes: ["C4", "D4", "E4", "F4", "G4", "A4"],
+          lyrics: null,
+        },
+      ],
+    };
+    const next = overlayPitchIssues(emptyObs, [
+      { tStart: 0.2, tEnd: 0.5, midi: 60, name: "C4" },
+      { tStart: 0.8, tEnd: 1.1, midi: 62, name: "D4" },
+      { tStart: 1.5, tEnd: 1.9, midi: 64, name: "E4" },
+    ], long);
+    const bars = next.issues.filter(
+      (issue) => issue.type === "melody_note_missing" || issue.type === "wrong_pitch_semitone",
+    );
+    expect(bars.length).toBeLessThanOrEqual(2);
+    expect(bars.every((issue) => issue.confidence >= 0.75)).toBe(true);
+  });
+
+  it("does not add warp-driven misses on a slower in-order lick", () => {
+    const next = overlayPitchIssues(
+      emptyObs,
+      [
+        { tStart: 0, tEnd: 0.4, midi: 60, name: "C4" },
+        { tStart: 1.2, tEnd: 1.6, midi: 64, name: "E4" },
+        { tStart: 2.4, tEnd: 2.8, midi: 67, name: "G4" },
+      ],
+      melodyScore,
+    );
+    expect(next.issues.filter((issue) => issue.type === "melody_note_missing")).toEqual([]);
+  });
+});
+
+describe("judgePitchTake", () => {
+  it("marks clipping and a far phone as weak", () => {
+    expect(judgePitchTake({ usable: 8, clippingRatio: 0.05 })).toBe("weak");
+    expect(judgePitchTake({ usable: 8, rmsMean: 0.005 })).toBe("weak");
+    expect(judgePitchTake({ usable: 8, noteConfidence: 0.2 })).toBe("weak");
+    expect(judgePitchTake({ usable: 8, rmsMean: 0.08 })).toBe("ok");
   });
 });
 

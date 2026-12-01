@@ -6,7 +6,13 @@ import { assignmentForStudentPiece } from "@/lib/lms";
 import { mediaStoragePath, sheetView, signedMediaUrl } from "@/lib/media-view";
 import { parseSheetSync } from "@/lib/score-model";
 
-export async function loadPieceClassroom(code: string) {
+export type PieceMediaPaths = {
+  tutorial: string | null;
+  sheet: string | null;
+  clip: string | null;
+};
+
+export async function loadPieceClassroomCore(code: string) {
   const piece = await prisma.piece.findUnique({
     where: { code },
     select: {
@@ -54,21 +60,12 @@ export async function loadPieceClassroom(code: string) {
     mediaStoragePath(piece.tutorialMedia) ?? mediaStoragePath(piece.referenceMedia);
   const sheetPath = mediaStoragePath(piece.sheetMedia);
   const clipPath = mediaStoragePath(piece.clipMedia);
-  const [tutorialUrl, sheetUrl, clipUrl, readyModel] = await Promise.all([
-    signedMediaUrl(tutorialPath),
-    signedMediaUrl(sheetPath),
-    signedMediaUrl(clipPath),
-    prisma.pieceModel.findFirst({
-      where: { pieceId: piece.id, status: "ready" },
-      orderBy: { version: "desc" },
-      select: { sheetSyncJson: true },
-    }),
-  ]);
 
-  const mediaSignFailed = pieceMediaSignFailed(
-    { tutorial: tutorialPath, sheet: sheetPath, clip: clipPath },
-    { tutorial: tutorialUrl, sheet: sheetUrl, clip: clipUrl },
-  );
+  const mediaPaths: PieceMediaPaths = {
+    tutorial: tutorialPath,
+    sheet: sheetPath,
+    clip: clipPath,
+  };
 
   return {
     piece,
@@ -76,13 +73,43 @@ export async function loadPieceClassroom(code: string) {
     assigned,
     needsProfile,
     canSubmit,
+    mediaPaths,
+  };
+}
+
+export async function signPieceReferenceMedia(pieceId: string, paths: PieceMediaPaths) {
+  const [tutorialUrl, sheetUrl, clipUrl, readyModel] = await Promise.all([
+    signedMediaUrl(paths.tutorial),
+    signedMediaUrl(paths.sheet),
+    signedMediaUrl(paths.clip),
+    prisma.pieceModel.findFirst({
+      where: { pieceId, status: "ready" },
+      orderBy: { version: "desc" },
+      select: { sheetSyncJson: true },
+    }),
+  ]);
+
+  const mediaSignFailed = pieceMediaSignFailed(paths, {
+    tutorial: tutorialUrl,
+    sheet: sheetUrl,
+    clip: clipUrl,
+  });
+
+  return {
     tutorialUrl,
     sheetUrl,
     clipUrl,
     mediaSignFailed,
-    sheetKind: sheetView(sheetPath ?? ""),
+    sheetKind: sheetView(paths.sheet ?? ""),
     sheetSync: parseSheetSync(readyModel?.sheetSyncJson),
   };
+}
+
+export async function loadPieceClassroom(code: string) {
+  const core = await loadPieceClassroomCore(code);
+  const signed = await signPieceReferenceMedia(core.piece.id, core.mediaPaths);
+  const { mediaPaths: _paths, ...rest } = core;
+  return { ...rest, ...signed };
 }
 
 function storedMediaExpectsUrl(path: string | null) {

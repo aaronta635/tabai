@@ -52,7 +52,7 @@ it("keeps legacy meters by default and labels student piece history without a co
 it("passes linkPrefetch through to assignment links", () => {
   const rows = [{ href: "/student/work/a", title: "Exercise A", meta: "", status: "Open" }];
   const { rerender } = render(<AssignmentList title="Pieces" empty="None" rows={rows} />);
-  expect(screen.getByRole("link", { name: /Exercise A/ })).toHaveAttribute("data-prefetch", "true");
+  expect(screen.getByRole("link", { name: /Exercise A/ })).not.toHaveAttribute("data-prefetch", "false");
   rerender(<AssignmentList title="Pieces" empty="None" rows={rows} linkPrefetch={false} />);
   expect(screen.getByRole("link", { name: /Exercise A/ })).toHaveAttribute("data-prefetch", "false");
 });

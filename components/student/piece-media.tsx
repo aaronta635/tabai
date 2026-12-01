@@ -1,5 +1,6 @@
 import { LoopSpeedPlayer } from "@/components/student/loop-speed-player";
 import { MusicXmlSheet } from "@/components/student/musicxml-sheet";
+import { PieceSheetImage } from "@/components/student/piece-sheet-image";
 import { SyncedTutorial } from "@/components/student/synced-tutorial";
 import type { SheetSyncJson } from "@/lib/score-model";
 
@@ -60,15 +61,14 @@ export function PieceMedia({
       ) : null}
       {!synced && sheetUrl && sheetKind !== "musicxml" ? (
         compact ? (
-          <a href={sheetUrl} target="_blank" rel="noreferrer" className="btn btn-quiet self-center">
+          <a href={sheetUrl} target="_blank" rel="noopener noreferrer" className="btn btn-quiet tap-target self-center">
             {labels.openSheet}
           </a>
         ) : (
           <section className="tile">
             <p className="mb-2 text-sm">{labels.sheet}</p>
             {sheetKind === "image" ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={sheetUrl} alt="" className="w-full rounded-2xl bg-white" />
+              <PieceSheetImage src={sheetUrl} className="w-full rounded-2xl bg-white" />
             ) : sheetKind === "pdf" ? (
               <object data={sheetUrl} type="application/pdf" className="h-80 w-full rounded-2xl bg-white">
                 <a href={sheetUrl} target="_blank" rel="noreferrer" className="text-sm underline">

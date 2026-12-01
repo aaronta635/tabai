@@ -1,4 +1,9 @@
 import { createElement } from "react";
+
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return { ...actual, Suspense: ({ children }: { children: React.ReactNode }) => children };
+});
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { expect, it, vi } from "vitest";
@@ -16,20 +21,48 @@ vi.mock("@/lib/auth", () => ({ readStudentSession: async () => ({ id: "student-a
 vi.mock("@/lib/i18n", () => ({ getLocale: async () => "en", getMessages: async () => en }));
 vi.mock("@/lib/prisma", () => ({ prisma: { submission: { findMany: async () => fixture.history } } }));
 vi.mock("@/lib/piece-view", () => ({
-  loadPieceClassroom: async () => ({
+  loadPieceClassroomCore: async () => ({
     canSubmit: fixture.canSubmit,
     needsProfile: false,
     bound: { student: { id: "student-a" }, otherClass: false },
     assigned: { dueAt: null, goal: "Synthetic goal" },
-    piece: { title: "Exercise A", teacher: { name: "Teacher A" }, description: "Assignment instructions A", note: null, tips: "Practice tip A", dueAt: null, goal: null },
-    tutorialUrl: fixture.tutorialUrl,
-    clipUrl: null,
-    sheetUrl: fixture.sheetUrl,
-    mediaSignFailed: fixture.mediaSignFailed,
-    sheetKind: "file",
-    sheetSync: null,
+    piece: {
+      id: "piece-1",
+      title: "Exercise A",
+      teacher: { name: "Teacher A" },
+      description: "Assignment instructions A",
+      note: null,
+      tips: "Practice tip A",
+      dueAt: null,
+      goal: null,
+    },
+    mediaPaths: { tutorial: null, sheet: null, clip: null },
   }),
 }));
+vi.mock("./assignment-desk", async () => {
+  const { MediaLoadRetry } = await import("@/components/student/media-load-retry");
+  const { StudentUpload } = await import("@/components/student/upload-form");
+  const { createElement: el } = await import("react");
+  return {
+    StudentPieceAssignmentDesk: () =>
+      el(
+        "div",
+        { className: "student-assignment-desk" },
+        fixture.mediaSignFailed
+          ? el(MediaLoadRetry, { message: en.student.mediaLoadFailed, retryLabel: en.student.mediaLoadRetry })
+          : null,
+        fixture.canSubmit
+          ? el(StudentUpload, {
+              variant: "studio",
+              code: "example",
+              needsProfile: false,
+              clipUrl: null,
+              desk: { pieceTitle: "Exercise A", teacherName: "Teacher A", brief: null, tips: null, meta: null },
+            })
+          : null,
+      ),
+  };
+});
 
 async function pageHtml() {
   const content = await StudentPiecePage({ params: Promise.resolve({ code: "example" }) });

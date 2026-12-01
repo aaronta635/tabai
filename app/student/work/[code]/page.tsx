@@ -54,7 +54,7 @@ export default async function StudentPiecePage({ params }: { params: Promise<{ c
         <Link href="/student/work" className="tap-target font-ui text-sm text-ink-soft hover:text-ink">
           ← {t.student.navWork}
         </Link>
-        <h1 className="font-display mt-3">{t.student.submitVideo}</h1>
+        <h1 className="font-display mt-3">{room.canSubmit ? room.piece.title : t.student.submitVideo}</h1>
         <p className="studio-page-meta">{t.student.submitKicker}</p>
       </header>
 
@@ -64,7 +64,6 @@ export default async function StudentPiecePage({ params }: { params: Promise<{ c
       {room.canSubmit ? <section className="student-material student-context space-y-4">
         <div>
           <p className="field-label">{t.student.thisPiece}</p>
-          <h2>{room.piece.title}</h2>
           <p className="mt-2 text-sm">{t.student.teacherLabel}: {teacherName}</p>
           {meta ? <p className="page-meta">{meta}</p> : null}
         </div>

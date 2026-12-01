@@ -1,0 +1,438 @@
+@import "./redesign-tokens.css";
+@import "./redesign-components.css";
+
+/* Route shells opt in. The marketing frame never assigns para-rd. */
+.para-rd {
+  --color-ink: var(--rd-ink);
+  --color-ink-soft: var(--rd-muted);
+  --color-paper: var(--rd-surface);
+  --color-cream: var(--rd-surface);
+  --color-beat: var(--rd-ink);
+  --color-beat-dark: var(--rd-button-hover);
+  --color-wire: var(--rd-line);
+  --color-danger: var(--rd-error);
+  --font-ui: var(--rd-font);
+  --font-studio: var(--rd-font);
+}
+
+.para-rd.para-rd :is(h1,h2,h3,.font-display,.shelf-name,.group-card-title,.panel-title) {
+  font-family: var(--rd-heading);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+
+.para-rd.para-rd :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible {
+  outline: 3px solid var(--rd-focus);
+  outline-offset: 3px;
+}
+
+.para-rd.para-rd :is(.btn,.rd-button,.auth-roles a,.chip,.desk-action,.add-trigger,.student-mode) {
+  border-radius: var(--rd-radius-control);
+  min-height: 44px;
+  transition: background-color var(--rd-control-duration) ease-out, border-color var(--rd-control-duration) ease-out;
+}
+
+.para-rd.para-rd :is(.btn:not(.btn-quiet),.rd-button--primary) {
+  background: var(--rd-ink);
+  color: var(--rd-on-ink);
+}
+
+.para-rd.para-rd :is(.btn:not(.btn-quiet),.rd-button--primary):hover:not(:disabled) {
+  background: var(--rd-button-hover);
+  color: var(--rd-on-ink);
+}
+
+.para-rd.para-rd :is(.btn:not(.btn-quiet),.rd-button--primary):active:not(:disabled) {
+  background: var(--rd-button-pressed);
+}
+
+.para-rd.para-rd :is(.btn-quiet,.desk-action,.chip) {
+  background: var(--rd-canvas);
+  color: var(--rd-ink);
+  border: 1px solid var(--rd-line);
+  box-shadow: none;
+}
+
+.para-rd.para-rd :is(.btn-quiet,.desk-action,.chip):not(:focus-visible) { outline-width: 0; }
+
+.para-rd.para-rd :is(.btn-quiet,.desk-action,.chip):hover:not(:disabled) {
+  background: var(--rd-surface);
+}
+
+.para-rd.para-rd :is(.btn,.rd-button,.desk-action,.chip):disabled {
+  color: var(--rd-disabled-text);
+  background: var(--rd-disabled-bg);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.para-rd.para-rd :is(.field,.auth-field,.rd-field__input,.setup-field) {
+  background: var(--rd-canvas);
+  border: 1px solid var(--rd-field-border);
+  border-radius: var(--rd-radius-control);
+  color: var(--rd-ink);
+  min-height: 46px;
+  font-family: var(--rd-font);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.para-rd.para-rd :is(.field-label,.page-meta,.studio-page-meta,.studio-kicker) {
+  color: var(--rd-muted);
+  font-family: var(--rd-font);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.para-rd.para-rd [aria-invalid="true"] { border-color: var(--rd-error); }
+.para-rd.para-rd :is(.text-danger,.is-danger,.delete-take) { color: var(--rd-error); }
+.para-rd.para-rd :is(.is-danger,.delete-take) { border-color: var(--rd-error); background: transparent; }
+.para-rd.para-rd :is(button,a)[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--rd-ink);
+}
+
+.para-rd :is(.study-warning,[data-kind="pending"],[data-kind="running"]) {
+  background: var(--rd-warning-tint);
+  color: var(--rd-warning);
+}
+.para-rd :is([data-kind="failed"],.rd-error) { background: var(--rd-error-tint); color: var(--rd-error); }
+.para-rd .rd-success { background: var(--rd-success-tint); color: var(--rd-success); }
+
+.para-rd.para-rd :is(.studio-panel,.tile,.lms-card,.group-card,.side-card,.schedule-sheet,.practice-session-pane,.practice-clip) {
+  border: 1px solid var(--rd-line);
+  background: var(--rd-canvas);
+  color: var(--rd-ink);
+  box-shadow: none;
+  border-radius: var(--rd-radius-card);
+}
+
+.para-rd.para-rd .studio-main {
+  width: 100%;
+  max-width: 1760px;
+  padding: 28px clamp(20px, 3.2vw, 64px) 56px;
+}
+.para-rd.studio-shell .studio-main h1 {
+  font-size: clamp(26px, 2.7vw, 38px);
+  line-height: 1.24;
+  letter-spacing: -.035em;
+}
+.para-rd.para-rd .studio-page-head { margin-block: 0 26px; }
+.para-rd.para-rd .studio-search { margin-bottom: 24px; }
+.para-rd.para-rd .studio-rail {
+  margin: 0;
+  border: 0;
+  border-inline-end: 1px solid var(--rd-line);
+  border-radius: 0;
+  background: var(--rd-canvas);
+}
+.para-rd.para-rd .studio-nav-link {
+  min-height: 46px;
+  border-radius: 10px;
+  line-height: 1.45;
+  color: var(--rd-muted);
+}
+.para-rd.para-rd .studio-nav-link[aria-current="page"] {
+  color: var(--rd-ink);
+  border-color: transparent;
+  background: var(--rd-surface);
+  box-shadow: inset 3px 0 var(--rd-ink);
+  font-weight: 600;
+}
+.para-rd.para-rd .studio-mobile-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--rd-line);
+  border-radius: 0;
+  background: var(--rd-canvas);
+}
+.para-rd.para-rd .studio-menu { min-width: 44px; min-height: 44px; }
+.para-rd.para-rd [aria-modal="true"] > .studio-rail,
+.para-rd.para-rd .schedule-sheet {
+  animation: rd-enter var(--rd-dialog-duration) cubic-bezier(.2,.7,.2,1);
+}
+@keyframes rd-enter { from { opacity: .8; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@media (min-width: 1024px) {
+  .para-rd.para-rd .studio-rail { height: 100dvh; top: 0; width: 240px; }
+}
+
+/* Different layouts for working through a list, preparing a piece, and reading a reply. */
+.para-rd .rd-dashboard .dash { gap: clamp(18px, 3vw, 36px); }
+.para-rd .rd-dashboard .dash > * { min-width: 0; }
+.para-rd .rd-dashboard .student-current-piece { border-inline-start: 4px solid var(--rd-ink); }
+.para-rd .rd-dashboard .rd-review-priority > section { border-inline-start: 4px solid var(--rd-ink); }
+.para-rd .rd-dashboard .dash aside :is(.side-card,.studio-panel) { padding: 18px; }
+
+.para-rd :is(.rd-curriculum,.rd-class-detail,.rd-work-index,.teacher-piece) { max-width: 100%; }
+.para-rd :is(.rd-class-detail,.teacher-piece,.student-assignment) :is(.page-meta,.studio-page-meta) { max-width: 70ch; }
+.para-rd :is(.rd-search-results,.teacher-profile,.teacher-settings,.student-settings) { max-width: 860px; }
+.para-rd .rd-search-results section {
+  padding: 20px;
+  background: var(--rd-canvas);
+  border: 1px solid var(--rd-line);
+  border-radius: var(--rd-radius-card);
+}
+.para-rd .rd-search-results li + li { border-top: 1px solid var(--rd-line); }
+.para-rd .rd-search-results li a { display: block; padding-block: 12px; }
+
+.para-rd :is(.take-sleeve,.cabinet-sleeve,.piece-row,.sent-list a) {
+  border-color: var(--rd-line);
+  background: var(--rd-canvas);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.para-rd .take-sleeve { border-radius: 10px; }
+.para-rd .take-sleeve.is-waiting { box-shadow: inset 3px 0 var(--rd-ink); }
+.para-rd :is(.studio-table,.schedule-calendar) { border-color: var(--rd-line); }
+.para-rd .studio-table :is(th,td) { border-color: var(--rd-line); }
+.para-rd :is(.schedule-head,.schedule-sheet,.schedule-event) {
+  background: var(--rd-canvas);
+  color: var(--rd-ink);
+}
+.para-rd .schedule-event { border-inline-start: 3px solid var(--rd-ink); }
+.para-rd .rd-activity .student-stat-grid { gap: 12px; }
+.para-rd .rd-activity .student-stat-grid dd { font-variant-numeric: tabular-nums; }
+.para-rd .rd-destructive { border-inline-start: 3px solid var(--rd-error); }
+
+.para-rd.para-rd .teacher-review {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 20px;
+  align-items: start;
+  box-shadow: none;
+  padding: clamp(16px, 2vw, 28px);
+}
+.para-rd.para-rd .teacher-review > * { grid-column: auto; min-width: 0; margin-top: 0; }
+.para-rd .rd-review-player video { display: block; width: 100%; max-height: 62dvh; object-fit: contain; }
+.para-rd .rd-review-header { padding-bottom: 16px; border-bottom: 1px solid var(--rd-line); }
+.para-rd .rd-review-header p { overflow-wrap: anywhere; }
+.para-rd.para-rd .teacher-feedback { background: var(--rd-surface); border-color: var(--rd-line); padding: clamp(16px,2vw,24px); }
+.para-rd .teacher-feedback .field { min-height: 160px; }
+.para-rd .rd-review-actions { justify-content: flex-end; }
+.para-rd .rd-review-letter { max-width: 65ch; white-space: pre-wrap; line-height: 1.7; }
+.para-rd.para-rd .fact-bar {
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: start;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--rd-canvas);
+  border: 1px solid var(--rd-line);
+  border-inline-start: 4px solid transparent;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.para-rd.para-rd .fact-bar[data-observation-selected="true"] {
+  background: var(--rd-observation);
+  border-inline-start-color: var(--rd-observation-edge);
+}
+.para-rd.para-rd .fact-bar-seek {
+  color: var(--rd-ink);
+  background: transparent;
+  font: 600 14px/1.4 var(--rd-font);
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.para-rd .fact-bar-seek:disabled { opacity: .62; cursor: not-allowed; }
+.para-rd .fact-bar-copy { margin-block: 12px 0; overflow-wrap: anywhere; }
+.para-rd .fact-bar-verdicts { grid-column: 2; justify-content: flex-start; }
+.para-rd.para-rd .fact-bar .chip[aria-pressed="true"] {
+  background: var(--rd-ink);
+  color: var(--rd-on-ink);
+}
+.para-rd .rd-media-empty { padding: 20px; background: var(--rd-surface); border-radius: 12px; color: var(--rd-muted); }
+@media (min-width: 1120px) {
+  .para-rd.para-rd .teacher-review { grid-template-columns: minmax(0,1.25fr) minmax(320px,1fr); }
+  .para-rd.para-rd .teacher-review > :is(.rd-review-header,.desk-actions) { grid-column: 1 / -1; }
+}
+.para-rd.para-rd .student-detail {
+  max-width: 1060px;
+  margin-inline: auto;
+  display: grid;
+  gap: 16px;
+}
+.para-rd .student-detail > * { min-width: 0; margin: 0; }
+.para-rd .rd-student-feedback-context { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.para-rd .rd-student-feedback-header h1 { margin-top: 10px; }
+.para-rd .rd-student-feedback-header .page-meta { margin: 0; }
+.para-rd .rd-student-feedback-media { width: 100%; max-height: 64dvh; border-radius: 12px; background: #242426; object-fit: contain; }
+.para-rd.para-rd .rd-student-reply { padding: clamp(16px, 2.5vw, 24px); }
+.para-rd.para-rd .rd-student-reply h2 { font-size: 20px; margin: 0; }
+.para-rd .rd-student-reply p { max-width: 62ch; line-height: 1.65; overflow-wrap: anywhere; }
+.para-rd .rd-student-reply .status-chip { background: var(--rd-surface); min-width: 32px; justify-content: center; }
+.para-rd .rd-student-feedback-actions { display: flex; justify-content: flex-end; margin-top: 4px; }
+@media (min-width: 1120px) {
+  .para-rd.para-rd .student-detail:has(.rd-student-reply) { grid-template-columns: minmax(0,1.1fr) minmax(300px,1fr); align-items: start; }
+  .para-rd .student-detail :is(.rd-student-feedback-header,.rd-student-feedback-actions) { grid-column: 1 / -1; }
+}
+
+.para-rd.para-rd.auth-split { background: var(--rd-surface); color: var(--rd-ink); }
+.para-rd.para-rd .auth-brand {
+  background: var(--rd-surface);
+  color: var(--rd-ink);
+  border-inline-end: 1px solid var(--rd-line);
+}
+.para-rd.para-rd .auth-brand-copy h2 { font-size: clamp(26px, 4vw, 50px); max-width: 13ch; line-height: 1.12; }
+.para-rd.para-rd :is(.auth-brand-copy p,.auth-brand-foot,.auth-lead,.auth-iam) { color: var(--rd-muted); }
+.para-rd.para-rd .auth-pane { background: var(--rd-canvas); color: var(--rd-ink); }
+.para-rd.para-rd .auth-form { width: min(100%, 420px); animation: none; }
+.para-rd.para-rd .auth-form h1 { font-size: clamp(24px, 4vw, 34px); }
+.para-rd.para-rd :is(.auth-roles a,.auth-social button) {
+  background: var(--rd-canvas); color: var(--rd-ink); border: 1px solid var(--rd-field-border); border-radius: 10px; min-height: 44px;
+}
+.para-rd.para-rd .auth-roles a[aria-current="true"] { background: var(--rd-ink); color: var(--rd-on-ink); }
+.para-rd.para-rd.rd-public-entry,.para-rd.para-rd.rd-onboarding { background: var(--rd-surface); }
+.para-rd .rd-entry-sheet {
+  width: min(100% - 32px, 720px);
+  margin-inline: auto;
+  padding: clamp(20px,4vw,40px);
+  background: var(--rd-canvas);
+  border: 1px solid var(--rd-line);
+  border-radius: var(--rd-radius-card);
+}
+.para-rd.rd-public-entry { padding-block: clamp(20px,5vw,68px); }
+.para-rd.para-rd .setup-sheet { background: var(--rd-canvas); border-color: var(--rd-line); }
+.para-rd.para-rd .setup-go { background: var(--rd-ink); color: var(--rd-on-ink); border-radius: 10px; }
+.para-rd.para-rd .setup :is(.pick,.setup-label,.field-label) { color: var(--rd-ink); }
+.para-rd.para-rd .setup .pick-on { background: var(--rd-ink); color: var(--rd-on-ink); }
+.para-rd.para-rd .report-deck { background: var(--rd-canvas); color: var(--rd-ink); border: 1px solid var(--rd-line); border-radius: 20px; }
+.para-rd.para-rd.report-frame { background: var(--rd-surface); }
+.para-rd.para-rd .report-slide { animation: none; }
+.para-rd.rd-admin-entry { padding-top: clamp(24px, 8vh, 80px); }
+.para-rd.rd-admin-entry .studio-main { padding-inline: 16px; }
+
+@media (max-width: 640px) {
+  .para-rd.para-rd .studio-main { padding: 20px 16px 40px; }
+  .para-rd :is(.teacher-inbox,.rd-history,.rd-roster) { min-width: 0; }
+  .para-rd .fact-bar-verdicts { grid-column: 1 / -1; }
+  .para-rd .studio-table { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .para-rd.para-rd *, .para-rd.para-rd *::before, .para-rd.para-rd *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  .para-rd.para-rd :focus-visible { outline-color: Highlight; }
+  .para-rd.para-rd .fact-bar[data-observation-selected="true"] { border-inline-start-color: Highlight; }
+}
+
+/* Forms and schedules retain their native interactions and only their local scroll area. */
+.para-rd.para-rd :is(.rd-class-detail,.student-assignment,.teacher-piece) :is(.student-context,.tile) p { max-width: 68ch; }
+.para-rd.para-rd :is(.practice-session-bar,.practice-session-help) { background: var(--rd-surface); color: var(--rd-ink); }
+.para-rd.para-rd .practice-session-bar h1 { white-space: normal; }
+.para-rd.para-rd :is(.studio-tour-card,.student-mode,.submit-drop,.status-chip,.panel > summary,.add > summary) {
+  background: var(--rd-canvas);
+  color: var(--rd-ink);
+  border-color: var(--rd-line);
+}
+.para-rd.para-rd :is(.submit-drop:hover,.submit-drop.is-over,.student-mode:hover,.add > summary:hover,.panel > summary:hover) {
+  background: var(--rd-surface);
+}
+.para-rd.para-rd .submit-card { padding: clamp(18px,3vw,30px); }
+.para-rd.para-rd .submit-drop { border-color: var(--rd-field-border); }
+.para-rd.para-rd .student-upload input[type="file"]:focus-visible + .submit-drop {
+  outline: 3px solid var(--rd-focus);
+  outline-offset: 3px;
+}
+.para-rd.para-rd .rd-success { background: var(--rd-success-tint); color: var(--rd-success); }
+.para-rd.para-rd .rd-error { background: var(--rd-error-tint); color: var(--rd-error); }
+.para-rd.para-rd .report-strings button { min-height: 44px; }
+.para-rd.para-rd .report-nav-btn { min-height: 44px; color: var(--rd-ink); }
+
+@media (max-width: 700px) {
+  .para-rd.para-rd.auth-split { display: block; }
+  .para-rd.para-rd .auth-brand {
+    min-height: auto; padding: 16px 20px;
+    border-inline-end: 0; border-bottom: 1px solid var(--rd-line);
+  }
+  .para-rd.para-rd .auth-pane { min-height: auto; padding: 62px 20px 36px; }
+}
+
+.para-rd.para-rd .auth-or,
+.para-rd.para-rd .auth-foot,
+.para-rd.para-rd .auth-forgot { color: var(--rd-muted); }
+.para-rd.para-rd .auth-forgot { min-height: 44px; }
+.para-rd.para-rd :is(.auth-brand-copy p,.auth-brand-foot,.auth-iam,.auth-or) {
+  font-family: var(--rd-font);
+  letter-spacing: .025em;
+}
+.para-rd.para-rd .auth-fields { gap: 14px; }
+.para-rd.para-rd .student-mode[aria-pressed="true"] { border-color: var(--rd-ink); }
+.para-rd.para-rd .rd-entry-sheet :is(video,img,object) { max-width: 100%; }
+
+.para-rd .rd-share-bar {
+  border-block: 1px solid var(--rd-line);
+  padding-block: 12px;
+}
+.para-rd .rd-assign-form {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 14px;
+  max-width: 720px;
+}
+.para-rd .rd-assign-form > :not(label) { grid-column: 1 / -1; }
+.para-rd .rd-assign-form .field-label { margin-bottom: 6px; }
+.para-rd .rd-assign-form .btn { padding-inline: 16px; }
+@media (max-width: 600px) {
+  .para-rd .rd-assign-form { grid-template-columns: minmax(0,1fr); }
+}
+
+.para-rd.para-rd .rd-review-header { grid-row: 1; }
+.para-rd.para-rd .rd-review-player { grid-row: 2; }
+@media (min-width: 1120px) {
+  .para-rd.para-rd .rd-review-player { grid-column: 1; }
+  .para-rd.para-rd .teacher-review > :is(.teacher-feedback,.rd-review-letter) { grid-row: 2; grid-column: 2; }
+}
+
+.para-rd .rd-setup-title {
+  font-size: clamp(24px,4vw,36px);
+  margin-block: 10px 24px;
+}
+.para-rd.para-rd .setup {
+  --setup-fill: var(--rd-ink);
+  --setup-on-ink: var(--rd-on-ink);
+}
+.para-rd.para-rd .setup-choice { border-radius: 10px; }
+.para-rd.para-rd .theme-toggle-btn { border-color: var(--rd-line); }
+
+.para-rd.para-rd .rd-destructive .btn {
+  background: var(--rd-error-tint);
+  color: var(--rd-error);
+  border: 1px solid currentColor;
+}
+.para-rd.para-rd .rd-destructive .btn:hover:not(:disabled) {
+  background: var(--rd-error);
+  color: var(--rd-canvas);
+}
+.para-rd .rd-unavailable h1 { font-size: clamp(24px,4vw,36px); }
+.para-rd.para-rd .take-sleeve.is-waiting {
+  background: var(--rd-canvas);
+  border: 1px solid var(--rd-line);
+  box-shadow: inset 3px 0 var(--rd-ink);
+}
+@media (max-width: 640px) {
+  .para-rd .take-sleeve {
+    grid-template-columns: minmax(0,1fr) auto;
+    column-gap: 12px;
+    row-gap: 5px;
+    padding: 12px;
+  }
+  .para-rd .take-sleeve-main { grid-column: 1 / -1; }
+  .para-rd .take-sleeve-kind { display: block; grid-row: 3; }
+  .para-rd .take-sleeve-approve:empty { display: none; }
+}

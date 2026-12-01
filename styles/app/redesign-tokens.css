@@ -1,7 +1,3 @@
-/* PARA app redesign, phase 0: shared colour, type and size tokens.
-   Light mode only. Everything is scoped under `.para-rd`, so nothing changes until a screen
-   opts in by adding that class (planned from 7 Dec). No live screen imports this file yet.
-   Colour values come from the editorial homepage (styles/site/editorial-home.css). */
 .para-rd {
   /* Surfaces and text */
   --rd-canvas: #ffffff; /* page background (--ed-canvas) */
@@ -34,10 +30,16 @@
   --rd-sand-tint: #f6efe3; /* badge / selected background (new) */
   --rd-sand-text: #8b5e34;
 
-  /* Type: the device's own font, same value as the homepage --font-system
-     (styles/site/para-tokens.css). Copied, not referenced, because that token lives under
-     `.para-site`, which app screens do not use. No webfont downloads. */
-  --rd-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --rd-font: var(--font-inter), "Be Vietnam Pro", system-ui, sans-serif;
+  --rd-heading: var(--font-serif), "Plus Jakarta Sans", system-ui, sans-serif;
+  --rd-observation: #f3ede2;
+  --rd-observation-edge: #111111;
+  --rd-success: #18663f;
+  --rd-success-tint: #edf7ef;
+  --rd-warning: #755113;
+  --rd-warning-tint: #fff3d9;
+  --rd-control-duration: 150ms;
+  --rd-dialog-duration: 190ms;
   --rd-text-sm: 14px; /* smallest size allowed, even for long Vietnamese labels */
   --rd-text-md: 16px; /* body and fields (16px also stops iOS zooming into fields) */
   --rd-text-lg: 20px;
@@ -47,7 +49,7 @@
   /* Sizes */
   --rd-tap: 44px; /* minimum height of every button, link and field */
   --rd-radius-control: 10px;
-  --rd-radius-card: 14px;
+  --rd-radius-card: 18px;
   --rd-space-1: 4px;
   --rd-space-2: 8px;
   --rd-space-3: 12px;
@@ -71,4 +73,30 @@
   flex: none;
   display: inline-block;
   vertical-align: middle;
+}
+
+[data-theme="dark"] .para-rd {
+  color-scheme: dark;
+  --rd-canvas: #222225;
+  --rd-surface: #161618;
+  --rd-ink: #f7f7f8;
+  --rd-muted: #b8b8bf;
+  --rd-line: #434348;
+  --rd-field-border: #85858d;
+  --rd-focus: #f7f7f8;
+  --rd-on-ink: #111111;
+  --rd-button-hover: #dedee3;
+  --rd-button-pressed: #c7c7cf;
+  --rd-disabled-bg: #37373d;
+  --rd-disabled-text: #aeafb7;
+  --rd-error: #ffb4ab;
+  --rd-error-tint: #392121;
+  --rd-observation: #3e372d;
+  --rd-observation-edge: #f3ede2;
+  --rd-sand-tint: #3e372d;
+  --rd-sand-text: #e7ca9c;
+  --rd-success: #a0dcb5;
+  --rd-success-tint: #1c3226;
+  --rd-warning: #edca89;
+  --rd-warning-tint: #372f21;
 }

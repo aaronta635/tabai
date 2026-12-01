@@ -1,5 +1,8 @@
 "use client";
 
+import { RdButton } from "@/components/ui/rd-button";
+import { RdField } from "@/components/ui/rd-field";
+
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { authHref, bindLocalSession, enterStudio, oauthReturn, startSocial, type Social } from "@/components/auth/auth-client";
@@ -119,43 +122,37 @@ export function SignupForm({
       <SocialRow busy={busy} labels={labels} onPick={(provider) => void onSocial(provider)} />
       <p className="auth-or">{labels.orWithEmail}</p>
       <form onSubmit={onSubmit} className="auth-fields">
-        <input
+        <RdField
           required
           type="email"
           name="email"
           autoComplete="email"
-          placeholder={labels.email}
-          aria-label={labels.email}
-          className="auth-field"
+          label={labels.email}
           suppressHydrationWarning
         />
-        <input
+        <RdField
           required
           type="password"
           name="password"
           minLength={6}
           autoComplete="new-password"
-          placeholder={labels.password}
-          aria-label={labels.password}
-          className="auth-field"
+          label={labels.password}
           suppressHydrationWarning
         />
-        <input
+        <RdField
           required
           type="password"
           name="confirm"
           minLength={6}
           autoComplete="new-password"
-          placeholder={labels.confirmPassword}
-          aria-label={labels.confirmPassword}
-          className="auth-field"
+          label={labels.confirmPassword}
           suppressHydrationWarning
         />
-        {error ? <p className="auth-note auth-note-danger">{error}</p> : null}
-        {info ? <p className="auth-note">{info}</p> : null}
-        <button type="submit" disabled={busy} className="auth-submit">
+        {error ? <p className="auth-note rd-error" role="alert">{error}</p> : null}
+        {info ? <p className="auth-note rd-success" role="status">{info}</p> : null}
+        <RdButton type="submit" disabled={busy} aria-busy={busy} block>
           {busy ? "…" : labels.signUpAs.replace("{role}", roleName)}
-        </button>
+        </RdButton>
       </form>
       <p className="auth-switch">
         {labels.haveAccount} <Link href={authHref("login", role, next)}>{labels.signInLink}</Link>

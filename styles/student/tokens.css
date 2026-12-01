@@ -61,35 +61,27 @@
   --para-app-rail: 232px;
   --para-app-content-max: 1440px;
 }
-.student-ui {
-  --para-app-canvas: #F3EDE2;
-  --para-app-text: #3B2F2A;
-  --para-app-muted: #8B5E34;
-  --para-app-border: #8B5E34;
-  --para-app-field: #F3EDE2;
-  --para-app-accent: #3B2F2A;
-  --para-app-on-accent: #F3EDE2;
-  --para-app-focus: #8B5E34;
-  --para-app-surface-rgb: 243 237 226;
-  --para-app-edge: rgb(59 47 42 / .18);
-  --para-app-rim: rgb(255 255 255 / .64);
-  --para-app-shadow: rgb(59 47 42 / .10);
-  --para-app-disabled-text: #776D64;
-  --para-app-disabled-fill: #E7DFD1;
+/* Existing workspace selectors resolve through the application theme. */
+.para-rd.student-ui {
+  --para-app-canvas: var(--rd-surface);
+  --para-app-text: var(--rd-ink);
+  --para-app-muted: var(--rd-muted);
+  --para-app-border: var(--rd-field-border);
+  --para-app-field: var(--rd-canvas);
+  --para-app-accent: var(--rd-ink);
+  --para-app-on-accent: var(--rd-on-ink);
+  --para-app-focus: var(--rd-focus);
+  --para-app-surface-rgb: 255 255 255;
+  --para-app-edge: var(--rd-line);
+  --para-app-shadow: rgb(17 17 17 / .06);
+  --para-app-disabled-text: var(--rd-disabled-text);
+  --para-app-disabled-fill: var(--rd-disabled-bg);
+  --para-app-color-brown: var(--rd-button-hover);
+  --para-app-color-ivory: var(--rd-on-ink);
+  --para-app-color-danger-existing: var(--rd-error);
 }
-[data-theme="dark"] .student-ui {
-  --para-app-canvas: #3B2F2A;
-  --para-app-text: #F3EDE2;
-  --para-app-muted: #D6B98C;
-  --para-app-border: #D6B98C;
-  --para-app-field: #3B2F2A;
-  --para-app-accent: #F3EDE2;
-  --para-app-on-accent: #3B2F2A;
-  --para-app-focus: #D6B98C;
-  --para-app-surface-rgb: 59 47 42;
-  --para-app-edge: rgb(243 237 226 / .20);
-  --para-app-rim: rgb(243 237 226 / .20);
-  --para-app-shadow: rgb(0 0 0 / .22);
-  --para-app-disabled-text: #AAA093;
-  --para-app-disabled-fill: #4A3C33;
+
+[data-theme="dark"] .para-rd.student-ui {
+  --para-app-surface-rgb: 34 34 37;
+  --para-app-shadow: rgb(0 0 0 / .2);
 }

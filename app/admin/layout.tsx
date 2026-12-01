@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (!ok) {
     return (
-      <div className="student-ui studio-shell min-h-dvh">
+      <div className="para-rd student-ui studio-shell rd-admin-entry min-h-dvh">
         <div className="studio-main">{children}</div>
       </div>
     );

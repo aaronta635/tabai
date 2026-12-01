@@ -49,7 +49,10 @@ const zaloUser = {
   email: "zalo_99@oauth.para.local",
   identities: [],
   app_metadata: {},
-} as User;
+  user_metadata: {},
+  aud: "authenticated",
+  created_at: "2026-01-01T00:00:00Z",
+} satisfies User;
 
 describe("ZaloRecoveryCard", () => {
   beforeEach(() => {

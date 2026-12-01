@@ -22,10 +22,10 @@ export function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <main className="auth-split">
+    <main className="para-rd auth-split">
       <section className="auth-brand">
         <Link href="/" className="auth-logo" aria-label={brand}>
-          <BrandMark light priority />
+          <BrandMark priority />
         </Link>
         <div className="auth-brand-copy">
           <h2>{manifesto}</h2>

@@ -44,7 +44,7 @@ export default async function ClassDetailPage({ params }: { params: Promise<{ id
   const pendingInvites = studioClass.memberships.filter((row) => row.invitedEmail && !row.studentId);
 
   return (
-    <div className="space-y-5">
+    <div className="rd-class-detail space-y-5">
       <ActiveClass name={studioClass.name} />
       <Link href="/teacher/classes" className="tap-target font-ui text-sm text-ink-soft hover:text-ink">
         ← {t.teacher.navClasses}

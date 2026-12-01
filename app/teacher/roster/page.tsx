@@ -37,7 +37,7 @@ export default async function TeacherRosterPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="rd-roster space-y-6">
       <StudioTitle
         title={t.teacher.rosterTitle}
         meta={t.teacher.rosterCount.replace("{n}", String(students.length))}

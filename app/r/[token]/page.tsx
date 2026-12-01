@@ -33,7 +33,7 @@ export default async function ParentReportPage({ params }: { params: Promise<{ t
   );
 
   return (
-    <main className="report-frame">
+    <main className="para-rd report-frame">
       <ReportStories
         studentName={report.studentName}
         teacherName={report.teacherName}

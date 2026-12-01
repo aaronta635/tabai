@@ -28,7 +28,7 @@ export default async function OnboardingPage({
   const o = t.onboarding;
 
   return (
-    <main className="setup-wash setup-page min-h-dvh">
+    <main className="para-rd setup-page rd-onboarding min-h-dvh">
       <div className="mx-auto flex max-w-md items-center justify-between px-6 pt-8">
         <Link href="/" aria-label={t.brand}>
           <BrandMark />
@@ -38,6 +38,7 @@ export default async function OnboardingPage({
         <p className="text-xs tracking-[0.18em] uppercase text-ink-soft">
           {teacher ? t.auth.tutorKicker : t.auth.studentKicker}
         </p>
+        <h1 className="rd-setup-title">{teacher ? o.tutorTitle : o.studentTitle}</h1>
         <div className="setup-sheet">
           {teacher ? (
             <TutorOnboardingForm

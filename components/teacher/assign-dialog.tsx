@@ -32,7 +32,7 @@ export function AssignDialog({
 
   return (
     <form
-      className="add-panel mt-2 w-full space-y-2 text-sm"
+      className="add-panel rd-assign-form mt-2 w-full text-sm"
       onSubmit={async (event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -75,7 +75,7 @@ export function AssignDialog({
       </select></label>
       <label className="block"><span className="field-label">{t("due")}</span><input type="date" name="dueAt" required className="field" /></label>
       <label className="block"><span className="field-label">{t("goal")}</span><input name="goal" placeholder={t("goal")} className="field" /></label>
-      {error ? <p className="text-danger">{error}</p> : null}
+      {error ? <p className="rd-error rounded-lg p-3" role="alert">{error}</p> : null}
       <div className="flex gap-2">
         <button type="submit" disabled={busy} className="btn px-3 py-2 text-xs">
           {t("assign")}

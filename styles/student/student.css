@@ -5,21 +5,19 @@
    Existing fonts/logo geometry are reused. No foreground opacity/filter. */
 .student-ui.student-ui {
   --color-ink: var(--para-app-text);
-  --color-ink-soft: var(--para-app-text);
+  --color-ink-soft: var(--para-app-muted);
   --color-paper: var(--para-app-canvas);
   --color-beat: var(--para-app-accent);
   --color-wire: var(--para-app-color-sand);
   --color-cream: var(--para-app-field);
   color: var(--para-app-text);
-  background: var(--para-app-canvas) url('/para-app/para-environment-light.svg') center / cover;
+  background: var(--para-app-canvas);
   font-family: var(--font-inter), "Be Vietnam Pro", sans-serif;
   font-size: var(--para-app-type-body-desktop);
   line-height: var(--para-app-type-body-line-height);
   position: relative;
   isolation: isolate;
 }
-[data-theme="dark"] .student-ui.student-ui { background-image: url('/para-app/para-environment-dark.svg'); }
-.student-ui.student-ui::before { content:""; position:absolute; inset:0; background:url('/para-app/grain.png') repeat; background-size:256px 256px; opacity:.025; pointer-events:none; z-index:-1; }
 .student-ui.student-ui :is(h1,h2,h3,.font-display) { font-family:var(--font-serif),"Plus Jakarta Sans",sans-serif; font-weight:600; letter-spacing:-.01em; overflow-wrap:anywhere; }
 .student-ui.student-ui .studio-main h1 { font-size:var(--para-app-type-page-desktop); line-height:1.4; letter-spacing:-.01em; }
 .student-ui.student-ui :is(.studio-panel h2,.side-card h2,.tile-title) { font-size:var(--para-app-type-section-desktop); line-height:1.45; margin-bottom:14px; }
@@ -30,29 +28,16 @@
 .student-ui.student-ui .studio-page-title-row { gap:20px; align-items:center; }
 .student-ui.student-ui .para-student-icon { display:inline-block; width:24px; height:24px; flex:0 0 24px; vertical-align:middle; pointer-events:none; }
 
-/* Material recipes from the supplied pack. Pseudo-elements are decoration
-   siblings behind content, preserving native DOM/focus and existing components. */
+/* Opaque surfaces keep media and text independent of the page background. */
 .student-ui.student-ui :is(.studio-rail,.studio-mobile-bar,.studio-panel,.side-card,.tile,.group-card,.panel,.add-panel,.submit-card,.sent-list,.student-material,.schedule-sheet) {
-  --student-alpha:var(--para-app-material-card-alpha);
-  --student-blur:var(--para-app-material-card-blur-px);
-  position:relative; isolation:isolate; background:transparent; color:var(--para-app-text);
-  border:1px solid var(--para-app-edge); border-radius:var(--para-app-radius-panel);
-  box-shadow:inset 0 1px var(--para-app-rim),0 4px 18px var(--para-app-shadow);
-}
-.student-ui.student-ui :is(.studio-rail,.studio-mobile-bar,.studio-panel,.side-card,.tile,.group-card,.panel,.add-panel,.submit-card,.sent-list,.student-material,.schedule-sheet)::before {
-  content:""; position:absolute; inset:0; border-radius:inherit; background:var(--para-app-field); pointer-events:none; z-index:-1;
-}
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .student-ui.student-ui :is(.studio-rail,.studio-mobile-bar,.studio-panel,.side-card,.tile,.group-card,.panel,.add-panel,.submit-card,.sent-list,.student-material,.schedule-sheet)::before {
-    background:rgb(var(--para-app-surface-rgb) / var(--student-alpha));
-    backdrop-filter:blur(var(--student-blur)); -webkit-backdrop-filter:blur(var(--student-blur));
-  }
+  position: relative;
+  background: var(--para-app-field);
+  color: var(--para-app-text);
+  border: 1px solid var(--para-app-edge);
+  border-radius: var(--para-app-radius-panel);
 }
 .student-ui.student-ui :is(.studio-panel,.side-card,.tile,.group-card,.student-material) { padding:24px; }
-.student-ui.student-ui :is(.student-reading,.student-context,.submit-card,.schedule-sheet,.student-work-list,.student-history) { --student-alpha:var(--para-app-material-reading-alpha); --student-blur:4px; }
-.student-ui.student-ui :is(.studio-rail,.studio-mobile-bar) { --student-alpha:var(--para-app-material-nav-alpha); --student-blur:var(--para-app-material-nav-blur-px); }
 /* Never nest live backdrop filters. Inner surfaces remain quiet/opaque. */
-.student-ui.student-ui :is(.tile,.studio-panel,.student-material,.submit-card,.schedule-sheet) :is(.tile,.studio-panel,.panel,.add-panel,.side-card,.group-card,.submit-card,.sent-list,.student-material)::before { backdrop-filter:none; -webkit-backdrop-filter:none; background:var(--para-app-field); }
 .student-ui.student-ui .studio-rail { width:232px; margin:16px; padding:0; border-right:1px solid var(--para-app-edge); }
 .student-ui.student-ui .studio-rail .brand-mark-symbol { width:148px; height:auto; }
 .student-ui.student-ui .studio-rail .brand-mark { width:148px; height:auto; }
@@ -133,8 +118,7 @@
  .student-ui.student-ui .studio-main { padding:24px 20px 40px; }
  .student-ui.student-ui .studio-main h1 { font-size:26px; }
  .student-ui.student-ui :is(.studio-panel h2,.side-card h2,.tile-title) { font-size:20px; }
- .student-ui.student-ui :is(.studio-panel,.side-card,.tile,.group-card,.student-material) { padding:20px; --student-blur:6px; }
- .student-ui.student-ui :is(.studio-rail,.studio-mobile-bar) { --student-blur:8px; }
+ .student-ui.student-ui :is(.studio-panel,.side-card,.tile,.group-card,.student-material) { padding:20px; }
  .student-ui.student-ui .studio-page-title-row { align-items:start; flex-direction:column; }
  .student-ui.student-ui :is(input,textarea,select) { font-size:16px; }
  .student-ui.student-ui .studio-search { margin-bottom:24px; }
@@ -148,10 +132,7 @@
 }
 @keyframes student-enter { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
 /* Opaque fallbacks preserve sharp content and native focus at every viewport. */
-.student-ui[data-para-material="solid"] :is(.studio-rail,.studio-mobile-bar,.studio-panel,.side-card,.tile,.group-card,.panel,.add-panel,.submit-card,.sent-list,.student-material,.schedule-sheet)::before { background:var(--para-app-field); backdrop-filter:none; -webkit-backdrop-filter:none; }
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) { .student-ui.student-ui :is(.studio-rail,.studio-mobile-bar,.studio-panel,.side-card,.tile,.group-card,.panel,.add-panel,.submit-card,.sent-list,.student-material,.schedule-sheet)::before { background:var(--para-app-field); backdrop-filter:none; -webkit-backdrop-filter:none; } .student-ui.student-ui::before { display:none; } }
 @media(prefers-reduced-motion:reduce) { .student-ui.student-ui *,.student-ui.student-ui *::before,.student-ui.student-ui *::after { transition:none!important; animation:none!important; scroll-behavior:auto!important; } }
-@media(forced-colors:active) { .student-ui.student-ui { background:Canvas; color:CanvasText; } .student-ui.student-ui * { box-shadow:none!important; } .student-ui.student-ui::before { display:none; } .student-ui.student-ui :is(.studio-rail,.studio-mobile-bar,.studio-panel,.side-card,.tile,.group-card,.panel,.add-panel,.submit-card,.sent-list,.student-material,.schedule-sheet)::before { background:Canvas; backdrop-filter:none; -webkit-backdrop-filter:none; } .student-ui.student-ui :is(.btn,.status-chip,.field,.studio-nav-link,.para-student-icon) { color:CanvasText; border-color:CanvasText; } .student-ui.student-ui :focus-visible { outline-color:Highlight; } }
 
 /* Student task layouts. Shared component defaults for other roles stay intact. */
 .student-ui.student-ui .side-card h2 { text-transform:none; letter-spacing:0; font-family:var(--font-serif); font-size:18px; }
@@ -223,7 +204,6 @@
 .student-ui.student-ui .schedule-event:hover { box-shadow:0 4px 14px var(--para-app-shadow); }
 .student-ui.student-ui :is(.schedule-event-time,.schedule-event-meta,.schedule-day-name,.schedule-day-date,.schedule-time-label) { color:var(--para-app-text); font-family:inherit; letter-spacing:0; text-transform:none; }
 .student-ui.student-ui .schedule-sheet { padding:28px; border-radius:24px; width:min(560px,100%); max-height:calc(100dvh - 32px); overflow:auto; animation:student-enter 180ms cubic-bezier(.2,.7,.2,1); }
-.student-ui.student-ui .schedule-overlay-backdrop { background:rgb(24 20 18 / .5); backdrop-filter:none; -webkit-backdrop-filter:none; }
 .student-ui.student-ui .schedule-sheet-head h2 { line-height:1.5; }
 @media(min-width:1024px) { .student-ui.student-ui .studio-rail { position:sticky; } .student-ui.student-ui .student-assignment-desk { grid-template-columns:minmax(0,1fr) minmax(360px,1fr); } }
 @media(min-width:1440px) { .student-ui.student-ui .student-stat-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
@@ -241,8 +221,6 @@
 .student-ui.student-ui .student-reference .piece-media-compact { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:20px; }
 .student-ui.student-ui .student-reference .piece-video-sm { width:100%; height:auto; max-height:400px; aspect-ratio:16/9; background:#171412; object-fit:contain; }
 .student-ui.student-ui .student-reference :is(.piece-media-compact > section,.piece-media-compact > div) { min-width:0; }
-.student-ui.student-ui :is(.student-reading,.student-context) { --student-blur:4px; }
-@media(max-width:640px) { .student-ui.student-ui :is(.student-reading,.student-context,.submit-card,.schedule-sheet,.student-work-list,.student-history) { --student-blur:0px; } }
 @media(prefers-reduced-motion:reduce) { .student-ui.student-ui .schedule-sheet,.student-ui.student-ui .student-mode { animation:none; transition:none; } }
 .student-ui.student-ui .pick { display:inline-flex; align-items:center; min-height:44px; padding:10px 14px; border:1px solid var(--para-app-border); border-radius:10px; background:transparent; color:var(--para-app-text); }
 .student-ui.student-ui .pick:hover { background:rgb(var(--para-app-surface-rgb) / .55); }

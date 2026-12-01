@@ -36,7 +36,8 @@ export default async function PieceLinkPage({ params }: { params: Promise<{ code
       : null;
 
   return (
-    <main className="student-shell mx-auto min-h-dvh max-w-lg px-5 py-8">
+    <main className="para-rd rd-public-entry min-h-dvh">
+      <div className="rd-entry-sheet">
       <Link href="/" aria-label={t.brand} className="mb-6 inline-flex">
         <BrandMark />
       </Link>
@@ -107,6 +108,7 @@ export default async function PieceLinkPage({ params }: { params: Promise<{ code
         {room.canSubmit ? (
           <StudentUpload code={code} needsProfile={room.needsProfile} clipUrl={room.clipUrl} />
         ) : null}
+      </div>
       </div>
     </main>
   );

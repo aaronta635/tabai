@@ -115,7 +115,7 @@ export default async function TeacherDashboard() {
   const hello = t.teacher.dashHello.replace("{name}", teacher.name);
 
   return (
-    <div className="space-y-6">
+    <div className="rd-dashboard space-y-6">
       <PrefetchTakeVideos mediaIds={waiting.flatMap((row) => (row.mediaId ? [row.mediaId] : []))} />
       {focus ? <ActiveClass name={focus.name} /> : null}
       <StudioTitle title={focus ? focus.name : hello} meta={focus ? hello : undefined} />
@@ -144,6 +144,7 @@ export default async function TeacherDashboard() {
       ) : (
         <div className="dash">
           <div className="space-y-6">
+          <div className="rd-review-priority">
           <ReviewTable
             title={t.teacher.unanswered}
             empty={t.teacher.noUnanswered}
@@ -163,6 +164,7 @@ export default async function TeacherDashboard() {
               };
             })}
           />
+          </div>
 
           <AssignmentList
             title={t.teacher.dueSoon}

@@ -102,7 +102,7 @@ export default async function StudentHomePage() {
   const hello = t.student.homeHello.replace("{name}", student.name);
 
   return (
-    <div className="space-y-6">
+    <div className="rd-dashboard space-y-6">
       {focus ? <ActiveClass name={focus.name} /> : null}
       <StudioTitle
         title={focus ? focus.name : hello}
@@ -128,18 +128,6 @@ export default async function StudentHomePage() {
           ))}
         </nav>
       ) : null}
-
-      <AssignmentList
-        tourId="student-demo"
-        title={t.student.demoSongs}
-        empty={t.student.demoSongsHelp}
-        rows={demoPieces.map((piece) => ({
-          href: `/student/work/${piece.code}`,
-          title: piece.title,
-          meta: "",
-          status: t.student.demoOpen,
-        }))}
-      />
 
       {classes.length === 0 ? (
         <section className="tile">
@@ -248,6 +236,18 @@ export default async function StudentHomePage() {
           </aside>
         </div>
       )}
+
+      <AssignmentList
+        tourId="student-demo"
+        title={t.student.demoSongs}
+        empty={t.student.demoSongsHelp}
+        rows={demoPieces.map((piece) => ({
+          href: `/student/work/${piece.code}`,
+          title: piece.title,
+          meta: "",
+          status: t.student.demoOpen,
+        }))}
+      />
     </div>
   );
 }

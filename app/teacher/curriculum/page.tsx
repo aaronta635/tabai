@@ -81,7 +81,7 @@ export default async function CurriculumPage() {
   const pieceCount = pieceIds.length;
 
   return (
-    <div className="space-y-6">
+    <div className="rd-curriculum space-y-6">
       <StudioTitle
         title={t.teacher.curriculumTitle}
         meta={t.teacher.countPieces.replace("{n}", String(pieceCount))}

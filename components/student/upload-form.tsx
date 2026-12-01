@@ -232,7 +232,7 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
   }
 
   if (done) {
-    return <p className="text-sm">{t("sent")}</p>;
+    return <p className="rd-success rounded-lg p-3 text-sm" role="status">{t("sent")}</p>;
   }
 
   const modes: { id: Kind; label: string; show: boolean }[] = [
@@ -401,7 +401,7 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
           )}
           {recorder}
           {noteField}
-          {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
+          {error ? <p className="rd-error rounded-lg p-3 text-sm" role="alert">{error}</p> : null}
           {sendStatus}
           <button type="submit" disabled={busy || !video} aria-label={actionLabel} aria-busy={busy} className="btn submit-send">{sendLabel}</button>
         </section>

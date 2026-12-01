@@ -86,7 +86,7 @@ export default async function PiecePage({ params }: { params: Promise<{ id: stri
           .filter(Boolean)
           .join(" · ")}
       />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="rd-share-bar flex flex-wrap items-center gap-2">
         <span className="code-chip">/l/{piece.code}</span>
         <CopyLink url={studentUrl} copy={t.teacher.copyLink} copied={t.teacher.linkCopied} />
         <AssignDialog pieceId={piece.id} classes={classes} students={students} />
@@ -94,6 +94,23 @@ export default async function PiecePage({ params }: { params: Promise<{ id: stri
 
       <div className="piece-stage">
       <div className="space-y-5">
+      {piece.description || piece.tips ? (
+        <section className="tile space-y-3">
+          {piece.description ? (
+            <div>
+              <p className="field-label">{t.teacher.description}</p>
+              <p className="mt-1 leading-relaxed">{piece.description}</p>
+            </div>
+          ) : null}
+          {piece.tips ? (
+            <div>
+              <p className="field-label">{t.teacher.tips}</p>
+              <p className="mt-1 leading-relaxed">{piece.tips}</p>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       <PieceModelPanel
         model={piece.models[0] ?? null}
         hasSheet={Boolean(piece.sheetMediaId)}
@@ -118,23 +135,6 @@ export default async function PiecePage({ params }: { params: Promise<{ id: stri
           heardNotesError: t.teacher.heardNotesError,
         }}
       />
-
-      {piece.description || piece.tips ? (
-        <section className="tile space-y-3">
-          {piece.description ? (
-            <div>
-              <p className="field-label">{t.teacher.description}</p>
-              <p className="mt-1 leading-relaxed">{piece.description}</p>
-            </div>
-          ) : null}
-          {piece.tips ? (
-            <div>
-              <p className="field-label">{t.teacher.tips}</p>
-              <p className="mt-1 leading-relaxed">{piece.tips}</p>
-            </div>
-          ) : null}
-        </section>
-      ) : null}
 
       <SectionPanel title={t.teacher.assignedWork} count={piece.assignments.length}>
         {piece.assignments.length === 0 ? (

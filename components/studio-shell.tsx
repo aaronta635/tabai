@@ -164,7 +164,7 @@ export function StudioShell({
   useEffect(() => {
     if (sessionStorage.getItem("howl0-session-bound")) return;
     sessionStorage.setItem("howl0-session-bound", "1");
-    void fetchWithServiceWait("/api/session", { method: "POST" }, API_WAIT_MS);
+    void fetchWithServiceWait("/api/session", { method: "POST" }, API_WAIT_MS).catch(() => undefined);
   }, []);
 
   const here = pathname.replace(/^\/(vi|en)(?=\/|$)/, "") || "/";
@@ -180,7 +180,7 @@ export function StudioShell({
   if (practiceSession) {
     return (
       <ActiveClassContext.Provider value={setActiveClass}>
-        <div className={`studio-shell practice-session-root${Boolean(variant) ? ` student-ui${variant === "teacher" ? " teacher-ui" : ""}` : ""}`}>
+        <div className={`para-rd studio-shell practice-session-root${Boolean(variant) ? ` student-ui${variant === "teacher" ? " teacher-ui" : ""}` : ""}`}>
           {children}
         </div>
       </ActiveClassContext.Provider>
@@ -209,7 +209,7 @@ export function StudioShell({
               data-tour={item.href}
             >
               {Boolean(variant) && item.icon ? <ParaIcon name={item.icon} /> : null}
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              <span className="min-w-0 flex-1">{item.label}</span>
             </Link>
           );
         })}
@@ -236,7 +236,7 @@ export function StudioShell({
 
   return (
     <ActiveClassContext.Provider value={setActiveClass}>
-    <div className={`studio-shell flex min-h-dvh${Boolean(variant) ? ` student-ui${variant === "teacher" ? " teacher-ui" : ""}` : ""}`}>
+    <div className={`para-rd studio-shell flex min-h-dvh${Boolean(variant) ? ` student-ui${variant === "teacher" ? " teacher-ui" : ""}` : ""}`}>
       <aside className="studio-rail hidden w-60 shrink-0 lg:block">{rail}</aside>
 
       {railOpen ? (
@@ -244,6 +244,7 @@ export function StudioShell({
           <button
             type="button"
             className={`absolute inset-0 bg-void/40${Boolean(variant) ? " student-nav-backdrop" : ""}`}
+            tabIndex={-1}
             aria-label={labels.close}
             onClick={() => setRailOpen(false)}
           />

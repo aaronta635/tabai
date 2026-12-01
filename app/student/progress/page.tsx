@@ -39,7 +39,7 @@ export default async function StudentProgressPage() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="rd-activity space-y-5">
       <header>
         <h1 className="font-display">{t.student.progressTitle}</h1>
         <p className="page-meta">{t.student.streak.replace("{n}", String(streak))}</p>

@@ -90,10 +90,10 @@ describe("social pending cookie", () => {
 
 describe("Zalo token exchange", () => {
   it("posts the verifier and sends the app secret as a header", async () => {
-    const fetchImpl = vi.fn(async () => ({
+    const fetchImpl = vi.fn(async (_url: string, _init: RequestInit) => ({
       ok: true,
       json: async () => ({ access_token: "tok", error: 0 }),
-    })) as unknown as typeof fetch;
+    }));
 
     await expect(
       exchangeZaloCode({
@@ -101,7 +101,7 @@ describe("Zalo token exchange", () => {
         appSecret: "secret",
         code: "code",
         verifier: "verifier",
-        fetchImpl,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
       }),
     ).resolves.toBe("tok");
 
@@ -114,13 +114,13 @@ describe("Zalo token exchange", () => {
   });
 
   it("proves the access token when reading the profile", async () => {
-    const fetchImpl = vi.fn(async () => ({
+    const fetchImpl = vi.fn(async (_url: string, _init: RequestInit) => ({
       ok: true,
       json: async () => ({ error: 0, id: "99", name: "Lan" }),
-    })) as unknown as typeof fetch;
+    }));
 
     await expect(
-      fetchZaloProfile({ accessToken: "tok", appSecret: "secret", fetchImpl }),
+      fetchZaloProfile({ accessToken: "tok", appSecret: "secret", fetchImpl: fetchImpl as unknown as typeof fetch }),
     ).resolves.toEqual({ id: "99", name: "Lan", email: null });
 
     const [, init] = fetchImpl.mock.calls[0] as [string, RequestInit];

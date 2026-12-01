@@ -53,7 +53,7 @@ export default async function StudentSearchPage({
   ].filter((group) => group.rows.length > 0);
 
   return (
-    <div className="space-y-6">
+    <div className="rd-search-results space-y-6">
       <h1 className="font-display">{t.studio.search}</h1>
       {!q ? <p className="text-ink-soft">{t.studio.searchPrompt}</p> : null}
       {q && groups.length === 0 ? <p className="text-ink-soft">{t.studio.searchEmpty}</p> : null}

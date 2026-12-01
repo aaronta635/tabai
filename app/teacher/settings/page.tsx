@@ -31,7 +31,7 @@ export default async function SettingsPage() {
         <ThemeToggle theme={theme} labels={{ on: t.theme.on, off: t.theme.off }} />
         <ReplayTour label={t.tour.again} />
       </section>
-      <form action={deleteTeacherAccountAction} className="teacher-danger studio-panel space-y-3 pb-4">
+      <form action={deleteTeacherAccountAction} className="teacher-danger rd-destructive studio-panel space-y-3 pb-4">
         <h2>{t.teacher.deleteAccount}</h2>
         <p className="text-sm leading-relaxed">{t.teacher.deleteAccountBody}</p>
         <label className="delete-confirm text-sm">

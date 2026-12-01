@@ -31,7 +31,7 @@ export default async function StudentWorkPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="rd-work-index space-y-6">
       <header className="studio-page-head">
         <div className="studio-page-title-row">
           <h1 className="font-display">{t.student.workTitle}</h1>

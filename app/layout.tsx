@@ -5,6 +5,7 @@ import { I18nProvider, getLocale } from "@/lib/i18n";
 import { getTheme } from "@/lib/theme";
 import { content, type Locale } from "@/lib/site/content";
 import "./globals.css";
+import "@/styles/app/application.css";
 
 const mono = JetBrains_Mono({
   subsets: ["latin", "latin-ext"],

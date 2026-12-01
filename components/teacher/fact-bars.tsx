@@ -19,6 +19,8 @@ export function FactBars({
   judgeNote,
   copy,
   onSeek,
+  selectedIndex,
+  seekDisabled,
   onVerdict,
 }: {
   resetKey: string;
@@ -27,7 +29,9 @@ export function FactBars({
   positives: string[];
   judgeNote?: string | null;
   copy: Copy;
-  onSeek: (tStart: number) => void;
+  onSeek: (tStart: number, index: number) => void;
+  selectedIndex?: number;
+  seekDisabled?: boolean;
   onVerdict?: (issueIndex: number, verdict: FactVerdict) => Promise<void> | void;
 }) {
   const [local, setLocal] = useState<Record<number, FactVerdict>>({});
@@ -49,8 +53,14 @@ export function FactBars({
             ? `${marker.expected} vs ${marker.observed}`
             : marker.expected.trim() || marker.observed.trim() || marker.type;
         return (
-          <div key={`${marker.index}-${marker.tStart}`} className="fact-bar" data-verdict={verdict ?? "none"}>
-            <button type="button" className="fact-bar-seek" onClick={() => onSeek(marker.tStart)}>
+          <div key={`${marker.index}-${marker.tStart}`} className="fact-bar" data-observation-selected={selectedIndex === marker.index || undefined} data-verdict={verdict ?? "none"}>
+            <button
+              type="button"
+              className="fact-bar-seek"
+              disabled={seekDisabled}
+              aria-current={selectedIndex === marker.index ? "true" : undefined}
+              onClick={() => onSeek(marker.tStart, marker.index)}
+            >
               {formatClock(marker.tStart)}
             </button>
             <p className="fact-bar-copy">{detail}</p>

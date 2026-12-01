@@ -26,7 +26,7 @@ export default async function StudentSettingsPage() {
           <ReplayTour label={t.tour.again} />
         </div>
       </section>
-      <form action={deleteStudentAccount} className="studio-panel student-destructive-zone">
+      <form action={deleteStudentAccount} className="studio-panel student-destructive-zone rd-destructive">
         <h2 className="font-ui">{t.student.deleteAccount}</h2>
         <p className="student-delete-copy">{t.student.deleteAccountBody}</p>
         <p className="student-delete-copy">{t.student.deleteAccountKept}</p>

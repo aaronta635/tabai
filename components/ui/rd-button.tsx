@@ -50,7 +50,7 @@ export function RdButton({
       type={type}
       className={rdButtonClass(variant, block, className)}
       disabled={disabled}
-      aria-busy={loading || undefined}
+      aria-busy={loading || rest["aria-busy"] || undefined}
       aria-disabled={loading || undefined}
       onClick={loading ? (event) => event.preventDefault() : onClick}
     >

@@ -161,6 +161,88 @@ describe("attachVideoLoadGuard", () => {
     expect(handlers.onHardFail).not.toHaveBeenCalled();
   });
 
+  it("ignores abort and emptied during a self reload", () => {
+    const selfReload = { current: true };
+    const video = document.createElement("video");
+    video.preload = "auto";
+    Object.defineProperty(video, "currentSrc", { configurable: true, get: () => "https://cdn.example/tutorial.mp4" });
+    patchVideoState(video, {
+      networkState: HTMLMediaElement.NETWORK_LOADING,
+      readyState: HTMLMediaElement.HAVE_NOTHING,
+    });
+    const handlers = guardHandlers();
+    attachVideoLoadGuard(video, handlers, 100, {
+      shouldIgnoreRetryNoise: () => selfReload.current,
+      onLoadStarted: () => {
+        selfReload.current = false;
+      },
+    });
+    video.dispatchEvent(new Event("abort"));
+    video.dispatchEvent(new Event("emptied"));
+    expect(handlers.onHardFail).not.toHaveBeenCalled();
+  });
+
+  it("hard-fails on abort when the abort is not from our reload", () => {
+    const video = document.createElement("video");
+    video.preload = "auto";
+    Object.defineProperty(video, "currentSrc", { configurable: true, get: () => "https://cdn.example/tutorial.mp4" });
+    patchVideoState(video, {
+      networkState: HTMLMediaElement.NETWORK_LOADING,
+      readyState: HTMLMediaElement.HAVE_NOTHING,
+    });
+    const handlers = guardHandlers();
+    attachVideoLoadGuard(video, handlers, 100);
+    video.dispatchEvent(new Event("abort"));
+    expect(handlers.onHardFail).toHaveBeenCalledTimes(1);
+  });
+
+  it("hard-fails after self reload settles and the new load errors", () => {
+    const selfReload = { current: true };
+    const video = document.createElement("video");
+    video.preload = "auto";
+    Object.defineProperty(video, "currentSrc", { configurable: true, get: () => "https://cdn.example/tutorial.mp4" });
+    patchVideoState(video, {
+      networkState: HTMLMediaElement.NETWORK_LOADING,
+      readyState: HTMLMediaElement.HAVE_NOTHING,
+    });
+    const handlers = guardHandlers();
+    attachVideoLoadGuard(video, handlers, 100, {
+      shouldIgnoreRetryNoise: () => selfReload.current,
+      onLoadStarted: () => {
+        selfReload.current = false;
+      },
+    });
+    video.dispatchEvent(new Event("loadstart"));
+    expect(selfReload.current).toBe(false);
+    fireEvent.error(video);
+    expect(handlers.onHardFail).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-arms the stall hint after self reload begins", () => {
+    const selfReload = { current: true };
+    const video = document.createElement("video");
+    video.preload = "auto";
+    Object.defineProperty(video, "currentSrc", { configurable: true, get: () => "https://cdn.example/tutorial.mp4" });
+    patchVideoState(video, {
+      networkState: HTMLMediaElement.NETWORK_LOADING,
+      readyState: HTMLMediaElement.HAVE_NOTHING,
+    });
+    const handlers = guardHandlers();
+    attachVideoLoadGuard(video, handlers, 100, {
+      shouldIgnoreRetryNoise: () => selfReload.current,
+      onLoadStarted: () => {
+        selfReload.current = false;
+      },
+    });
+    vi.runAllTimers();
+    expect(handlers.onSlowLoad).toHaveBeenCalledTimes(1);
+    handlers.onSlowLoad.mockClear();
+    video.dispatchEvent(new Event("loadstart"));
+    vi.advanceTimersByTime(100);
+    expect(handlers.onSlowLoad).toHaveBeenCalledTimes(1);
+    expect(handlers.onHardFail).not.toHaveBeenCalled();
+  });
+
   it("cleans up timers on unmount", () => {
     const video = document.createElement("video");
     video.preload = "auto";

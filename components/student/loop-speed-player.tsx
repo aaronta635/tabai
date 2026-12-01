@@ -27,6 +27,7 @@ export function LoopSpeedPlayer({ src, label, videoRef, compact = false }: Props
   const [loadFailed, setLoadFailed] = useState(false);
   const [slowHint, setSlowHint] = useState(false);
   const [retryGen, setRetryGen] = useState(0);
+  const selfReloadRef = useRef(false);
 
   useEffect(() => {
     setLoadFailed(false);
@@ -35,30 +36,43 @@ export function LoopSpeedPlayer({ src, label, videoRef, compact = false }: Props
   }, [src]);
 
   const handleRetry = () => {
+    selfReloadRef.current = true;
     setLoadFailed(false);
     setSlowHint(false);
     setRetryGen((value) => value + 1);
   };
+
+  const guardOptions = {
+    shouldIgnoreRetryNoise: () => selfReloadRef.current,
+    onLoadStarted: () => {
+      selfReloadRef.current = false;
+    },
+  };
+
+  useEffect(() => {
+    if (loadFailed) return;
+    const video = nodeRef.current;
+    if (!video) return;
+    return attachVideoLoadGuard(
+      video,
+      {
+        onHardFail: () => {
+          setSlowHint(false);
+          setLoadFailed(true);
+        },
+        onSlowLoad: () => setSlowHint(true),
+        onSlowClear: () => setSlowHint(false),
+      },
+      undefined,
+      guardOptions,
+    );
+  }, [src, retryGen, loadFailed, nodeRef]);
 
   useEffect(() => {
     if (loadFailed) return;
     const video = nodeRef.current;
     if (video && retryGen > 0) video.load();
   }, [retryGen, loadFailed, nodeRef]);
-
-  useEffect(() => {
-    if (loadFailed) return;
-    const video = nodeRef.current;
-    if (!video) return;
-    return attachVideoLoadGuard(video, {
-      onHardFail: () => {
-        setSlowHint(false);
-        setLoadFailed(true);
-      },
-      onSlowLoad: () => setSlowHint(true),
-      onSlowClear: () => setSlowHint(false),
-    });
-  }, [src, retryGen, loadFailed, nodeRef]);
 
   useEffect(() => {
     const video = nodeRef.current;

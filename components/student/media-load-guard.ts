@@ -27,6 +27,13 @@ export type MediaLoadGuardHandlers = {
   onSlowClear?: () => void;
 };
 
+export type MediaLoadGuardOptions = {
+  /** Abort/emptied and transient errors from our own Try-again reload. */
+  shouldIgnoreRetryNoise?: () => boolean;
+  /** Ends the self-reload window when a new fetch begins. */
+  onLoadStarted?: () => void;
+};
+
 export type MediaLoadGuardCleanup = () => void;
 
 function videoReachedMetadata(video: HTMLVideoElement) {
@@ -37,6 +44,7 @@ export function attachVideoLoadGuard(
   video: HTMLVideoElement,
   handlers: MediaLoadGuardHandlers,
   stallMs = MEDIA_STALL_MS,
+  options?: MediaLoadGuardOptions,
 ): MediaLoadGuardCleanup {
   let stallTimer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
@@ -100,13 +108,28 @@ export function attachVideoLoadGuard(
     if (videoReachedMetadata(video)) markLoaded();
   };
 
-  const onError = () => hardFail();
-  const onAbort = () => hardFail();
+  const ignoringNoise = () => options?.shouldIgnoreRetryNoise?.() ?? false;
+
+  const onError = () => {
+    if (ignoringNoise()) return;
+    hardFail();
+  };
+  const onAbort = () => {
+    if (ignoringNoise()) return;
+    hardFail();
+  };
   const onEmptied = () => {
+    if (ignoringNoise()) return;
     if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) hardFail();
   };
+  const onLoadStart = () => {
+    options?.onLoadStarted?.();
+    sawMetadata = false;
+    handlers.onSlowClear?.();
+    if (videoLoadWarrantedStallWatch(video)) armStall();
+  };
 
-  if (videoAlreadyFailed(video)) {
+  if (videoAlreadyFailed(video) && !ignoringNoise()) {
     queueMicrotask(() => handlers.onHardFail());
     return () => {};
   }
@@ -116,6 +139,7 @@ export function attachVideoLoadGuard(
     return () => {};
   }
 
+  video.addEventListener("loadstart", onLoadStart);
   video.addEventListener("progress", onProgress);
   video.addEventListener("loadedmetadata", onLoadedMetadata);
   video.addEventListener("loadeddata", onLoadedData);
@@ -136,6 +160,7 @@ export function attachVideoLoadGuard(
   function cleanup() {
     stopped = true;
     clearStall();
+    video.removeEventListener("loadstart", onLoadStart);
     video.removeEventListener("progress", onProgress);
     video.removeEventListener("loadedmetadata", onLoadedMetadata);
     video.removeEventListener("loadeddata", onLoadedData);
@@ -156,6 +181,7 @@ export function attachImageLoadGuard(
   img: HTMLImageElement,
   handlers: MediaLoadGuardHandlers,
   stallMs = MEDIA_STALL_MS,
+  options?: MediaLoadGuardOptions,
 ): MediaLoadGuardCleanup {
   let stallTimer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
@@ -187,7 +213,9 @@ export function attachImageLoadGuard(
     }, stallMs);
   };
 
-  if (imageAlreadyFailed(img)) {
+  const ignoringNoise = () => options?.shouldIgnoreRetryNoise?.() ?? false;
+
+  if (imageAlreadyFailed(img) && !ignoringNoise()) {
     queueMicrotask(() => handlers.onHardFail());
     return () => {};
   }
@@ -197,13 +225,17 @@ export function attachImageLoadGuard(
   }
 
   const onLoad = () => {
+    options?.onLoadStarted?.();
     if (img.naturalWidth === 0) {
       hardFail();
       return;
     }
     markLoaded();
   };
-  const onError = () => hardFail();
+  const onError = () => {
+    if (ignoringNoise()) return;
+    hardFail();
+  };
 
   img.addEventListener("load", onLoad);
   img.addEventListener("error", onError);

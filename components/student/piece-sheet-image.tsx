@@ -12,6 +12,7 @@ export function PieceSheetImage({ src, className }: { src: string; className?: s
   const [failed, setFailed] = useState(false);
   const [slowHint, setSlowHint] = useState(false);
   const [retryGen, setRetryGen] = useState(0);
+  const selfReloadRef = useRef(false);
 
   useEffect(() => {
     setFailed(false);
@@ -19,21 +20,34 @@ export function PieceSheetImage({ src, className }: { src: string; className?: s
     setRetryGen(0);
   }, [src]);
 
+  const guardOptions = {
+    shouldIgnoreRetryNoise: () => selfReloadRef.current,
+    onLoadStarted: () => {
+      selfReloadRef.current = false;
+    },
+  };
+
   useEffect(() => {
     if (failed) return;
     const img = imgRef.current;
     if (!img) return;
-    return attachImageLoadGuard(img, {
-      onHardFail: () => {
-        setSlowHint(false);
-        setFailed(true);
+    return attachImageLoadGuard(
+      img,
+      {
+        onHardFail: () => {
+          setSlowHint(false);
+          setFailed(true);
+        },
+        onSlowLoad: () => setSlowHint(true),
+        onSlowClear: () => setSlowHint(false),
       },
-      onSlowLoad: () => setSlowHint(true),
-      onSlowClear: () => setSlowHint(false),
-    });
+      undefined,
+      guardOptions,
+    );
   }, [src, retryGen, failed]);
 
   const handleRetry = () => {
+    selfReloadRef.current = true;
     setFailed(false);
     setSlowHint(false);
     setRetryGen((value) => value + 1);

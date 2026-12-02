@@ -11,7 +11,6 @@ import { weekParam, weekRangeUtc } from "@/lib/schedule";
 import { weekPractice } from "@/lib/practice-week";
 import { displayClassCode } from "@/lib/lms";
 import { PrefetchTakeVideos } from "@/components/teacher/prefetch-take-videos";
-import { ActiveClass } from "@/components/studio-shell";
 import {
   AssignmentList,
   LessonList,
@@ -116,15 +115,14 @@ export default async function TeacherDashboard() {
   return (
     <div className="rd-dashboard space-y-6">
       <PrefetchTakeVideos mediaIds={waiting.flatMap((row) => (row.mediaId ? [row.mediaId] : []))} />
-      {focus ? <ActiveClass name={focus.name} /> : null}
-      <StudioTitle title={focus ? focus.name : hello} meta={focus ? hello : undefined} />
-      {classes.length > 1 ? (
+      <StudioTitle title={t.teacher.navGeneral} meta={hello} />
+      {classes.length > 0 ? (
         <nav className="class-switch" aria-label={t.teacher.navClasses}>
           {classes.map((row) => (
             <Link
               key={row.id}
               href={`/teacher/classes/${row.id}`}
-              aria-current={focus && row.id === focus.id ? "page" : undefined}
+              data-focus-class={row.id === focus?.id || undefined}
             >
               {row.name}
             </Link>
@@ -143,69 +141,70 @@ export default async function TeacherDashboard() {
       ) : (
         <div className="dash">
           <div className="space-y-6">
-          <div className="rd-review-priority">
-          <ReviewTable
-            title={t.teacher.unanswered}
-            action={<Link href="/teacher/submissions" className="btn">{t.teacher.reviewQueue}</Link>}
-            empty={t.teacher.noUnanswered}
-            columns={[t.teacher.colStudent, t.teacher.fromDate, t.teacher.colStatus]}
-            rows={waiting.map((row) => {
-              const wait = formatWait(row.submittedAt, now);
-              const waitLabel = (wait.unit === "hours" ? t.teacher.waitHours : t.teacher.waitDays).replace(
-                "{n}",
-                String(wait.n),
-              );
-              return {
-                href: `/teacher/submissions/${row.id}`,
-                title: row.student.name,
-                meta: row.piece.title,
-                when: waitLabel,
-                status: row.student.approvedAt ? t.teacher.unanswered : t.teacher.pending,
-              };
-            })}
-          />
-          </div>
+            <div className="rd-review-priority">
+              <ReviewTable
+                title={t.teacher.unanswered}
+                action={<Link href="/teacher/submissions" className="btn">{t.teacher.reviewQueue}</Link>}
+                empty={t.teacher.noUnanswered}
+                columns={[t.teacher.colStudent, t.teacher.fromDate, t.teacher.colStatus]}
+                rows={waiting.map((row) => {
+                  const wait = formatWait(row.submittedAt, now);
+                  const waitLabel = (wait.unit === "hours" ? t.teacher.waitHours : t.teacher.waitDays).replace(
+                    "{n}",
+                    String(wait.n),
+                  );
+                  return {
+                    href: `/teacher/submissions/${row.id}`,
+                    title: row.student.name,
+                    meta: row.piece.title,
+                    when: waitLabel,
+                    status: row.student.approvedAt ? undefined : t.teacher.pending,
+                  };
+                })}
+              />
+            </div>
 
-          <AssignmentList
-            title={t.teacher.dueSoon}
-            empty={t.teacher.noDueSoon}
-            track
-            rows={dueSoon.flatMap((row) => {
-              if (!row.piece) return [];
-              const sent = sentByPiece.get(row.piece.id) ?? new Set<string>();
-              const roster = row.class
-                ? row.class.memberships.flatMap((member) => (member.studentId ? [member.studentId] : []))
-                : row.student
-                  ? [row.student.id]
-                  : [];
-              const done = roster.filter((id) => sent.has(id)).length;
-              const total = roster.length;
-              return [
-                {
-                  href: `/teacher/curriculum/${row.piece.id}`,
-                  title: row.piece.title,
-                  meta: row.class?.name ?? row.student?.name ?? "",
-                  status: row.dueAt ? formatDueLabel(row.dueAt, locale) : t.teacher.dueSoon,
-                  progress: total > 0 ? done / total : 0,
-                  fraction: total > 0 ? `${done}/${total}` : "—",
-                },
-              ];
-            })}
-          />
+            <AssignmentList
+              title={t.teacher.dueSoon}
+              empty={t.teacher.noDueSoon}
+              track
+              rows={dueSoon.flatMap((row) => {
+                if (!row.piece) return [];
+                const sent = sentByPiece.get(row.piece.id) ?? new Set<string>();
+                const roster = row.class
+                  ? row.class.memberships.flatMap((member) => (member.studentId ? [member.studentId] : []))
+                  : row.student
+                    ? [row.student.id]
+                    : [];
+                const done = roster.filter((id) => sent.has(id)).length;
+                const total = roster.length;
+                return [
+                  {
+                    id: row.id,
+                    href: `/teacher/curriculum/${row.piece.id}`,
+                    title: row.piece.title,
+                    meta: row.class?.name ?? row.student?.name ?? "",
+                    status: row.dueAt ? formatDueLabel(row.dueAt, locale) : t.teacher.dueSoon,
+                    progress: total > 0 ? done / total : 0,
+                    fraction: total > 0 ? `${done}/${total}` : "—",
+                  },
+                ];
+              })}
+            />
 
-          <section className="studio-panel">
-            <h2 className="font-display">{t.teacher.pulse}</h2>
-            <p className="mb-4 text-sm leading-relaxed">{pulse ? pulse.headline : t.teacher.pulseEmpty}</p>
-          </section>
+            <section className="studio-panel">
+              <h2 className="font-display">{t.teacher.pulse}</h2>
+              <p className="mb-4 text-sm leading-relaxed">{pulse ? pulse.headline : t.teacher.pulseEmpty}</p>
+            </section>
 
-          {latestClass ? (
-            <p className="flex flex-wrap items-center gap-3 text-sm text-ink-soft">
-              <span>
-                {t.teacher.studentLink}: {latestClass.name}
-              </span>
-              <span className="tabular text-ink">{displayClassCode(latestClass.code)}</span>
-            </p>
-          ) : null}
+            {latestClass ? (
+              <p className="flex flex-wrap items-center gap-3 text-sm text-ink-soft">
+                <span>
+                  {t.teacher.studentLink}{latestClass.id === focus?.id ? "" : `: ${latestClass.name}`}
+                </span>
+                <span className="tabular text-ink">{displayClassCode(latestClass.code)}</span>
+              </p>
+            ) : null}
           </div>
           <aside className="space-y-3">
             <LessonList
@@ -215,7 +214,7 @@ export default async function TeacherDashboard() {
                 href: `/teacher/schedule?w=${weekParam(session.startsAt)}&session=${session.id}`,
                 time: formatTime(session.startsAt, locale),
                 title: session.title || session.class.name,
-                meta: session.class.name,
+                meta: session.title ? session.class.name : "",
               }))}
             />
 

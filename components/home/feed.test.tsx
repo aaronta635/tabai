@@ -2,7 +2,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { AssignmentList, ClassChips, FeedBlock, FeedRow } from "@/components/home/feed";
+import { AssignmentList, ClassChips, FeedBlock, FeedRow, ReviewTable } from "@/components/home/feed";
 
 describe("home feed", () => {
   it("renders a class chip row", () => {
@@ -39,12 +39,29 @@ describe("home feed", () => {
   });
 });
 
-const assignment = [{ href: "/student/work/a", title: "Exercise A", meta: "Class A", status: "Friday", fraction: "1/1", progress: 1 }];
-it("keeps legacy meters by default and labels student piece history without a completion bar", () => {
-  const view = render(<AssignmentList title="Pieces" empty="None" rows={assignment} track />);
+const assignment = { id: "a1", href: "/student/work/a", title: "Exercise A", meta: "Class A", status: "Friday", fraction: "1/1", progress: 1 };
+it("keeps class submission meters and shows a student history note without a completion bar", () => {
+  const view = render(<AssignmentList title="Pieces" empty="None" rows={[assignment]} track />);
   expect(view.container.querySelector(".meter")).toBeTruthy();
-  view.rerender(<AssignmentList title="Pieces" empty="None" rows={assignment} track historyLabel="Previously sent" />);
-  expect(screen.getByText("Previously sent: 1/1")).toBeInTheDocument();
+  view.rerender(<AssignmentList title="Pieces" empty="None" rows={[{ ...assignment, note: "Previously sent" }]} />);
+  expect(screen.getByText("Previously sent")).toBeInTheDocument();
   expect(view.container.querySelector(".meter")).toBeNull();
   expect(screen.getByRole("link", { name: /Exercise A/ })).toHaveAttribute("href", "/student/work/a");
+});
+
+it("keeps separate assignments of the same piece and due date", () => {
+  const view = render(<AssignmentList title="Pieces" empty="None" rows={[assignment, { ...assignment, id: "a2", meta: "Class B" }]} />);
+  view.rerender(<AssignmentList title="Pieces" empty="None" rows={[{ ...assignment, meta: "Class A updated" }]} />);
+  expect(screen.getAllByRole("link", { name: /Exercise A/ })).toHaveLength(1);
+  expect(screen.getByText("Class A updated")).toBeInTheDocument();
+});
+
+it("only adds a queue status column when a row needs a distinct status", () => {
+  const item = { href: "/teacher/submissions/a", title: "Learner A", meta: "Exercise A", when: "3h waiting" };
+  const table = (status?: string) => <ReviewTable title="Unanswered" empty="None" columns={["Student", "From", "Status"]} rows={[{ ...item, status }]} />;
+  const view = render(table());
+  expect(screen.queryByRole("columnheader", { name: "Status" })).not.toBeInTheDocument();
+  view.rerender(table("Pending"));
+  expect(screen.getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
+  expect(screen.getByText("Pending")).toBeInTheDocument();
 });

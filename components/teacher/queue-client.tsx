@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   approveStudent,
   markOpened,
@@ -47,11 +47,12 @@ export type QueueItem = {
   analyzeJob?: AnalyzeJobView | null;
 };
 
-function waitLabel(ms: number) {
+function waitLabel(ms: number, locale: string) {
   const minutes = Math.max(0, Math.round(ms / 60000));
-  if (minutes < 60) return `${minutes} phút`;
-  const hours = Math.round(minutes / 60);
-  return `${hours} giờ`;
+  const isHours = minutes >= 60;
+  const unit = isHours ? "hour" : "minute";
+  const count = isHours ? Math.round(minutes / 60) : minutes;
+  return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "short" }).format(count);
 }
 
 export function QueueClient({
@@ -68,6 +69,7 @@ export function QueueClient({
   hideTabs?: boolean;
 }) {
   const t = useTranslations("teacher");
+  const locale = useLocale();
   const [index, setIndex] = useState(0);
   const [letter, setLetter] = useState("");
   const [highlightAt, setHighlightAt] = useState<number | null>(null);
@@ -287,7 +289,7 @@ export function QueueClient({
       </div>
       )}
 
-      {tab === "unanswered" && grouped.size > 0 ? (
+      {!hideTabs && tab === "unanswered" && grouped.size > 0 ? (
         <p className="mt-3 text-xs text-ink-soft">
           {[...grouped.entries()].map(([title, n]) => `${title} (${n})`).join(" · ")}
         </p>
@@ -304,7 +306,7 @@ export function QueueClient({
                 {!hideTabs ? item.pieceTitle : null}
                 {item.submissionKind === "overdub" ? ` · ${t("overdub")}` : item.submissionKind === "practice" ? ` · ${t("practice")}` : ""}
                 {!hideTabs || item.submissionKind !== "take" ? " · " : ""}
-                {waitLabel(item.waitingMs)} {t("waiting")}
+                {waitLabel(item.waitingMs, locale)} {t("waiting")}
               </p>
             </div>
           </header>
@@ -441,8 +443,8 @@ export function QueueClient({
                 <TakeAnalyzeStatus
                   job={item.analyzeJob}
                   copy={{
-                    pending: t("analyzePending"),
-                    running: t("analyzeRunning"),
+                    pending: t("analyzePending", { n: item.analyzeJob?.attempts ?? 0 }),
+                    running: t("analyzeRunning", { n: item.analyzeJob?.attempts ?? 0 }),
                     failed: t("analyzeFailed"),
                     none: t("analyzeNone"),
                     doneEmpty: t("analyzeDoneEmpty"),

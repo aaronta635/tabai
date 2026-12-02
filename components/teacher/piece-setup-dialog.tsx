@@ -34,7 +34,7 @@ export function PieceSetupDialog({ open, onClose, pieceId, ...form }: Props) {
   if (!open || !mounted) return null;
 
   return createPortal(
-    <div ref={dialogRef} className="piece-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div ref={dialogRef} className="para-rd piece-modal studio-piece-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <button type="button" className="piece-modal-backdrop" aria-label={t("closePanel")} onClick={onClose} />
       <div className="piece-modal-card">
         <header className="schedule-sheet-head">

@@ -13,11 +13,14 @@ export function MusicXmlSheet({ sheetUrl, openSheet }: { sheetUrl: string; openS
     const scroller = scrollerRef.current;
     if (!host || !scroller || failed) return;
 
+    const request = new AbortController();
     let disposed = false;
     let api: AlphaTab.AlphaTabApi | null = null;
 
-    void import("@coderline/alphatab")
-      .then((alphaTab) => {
+    void Promise.all([import("@coderline/alphatab"), fetch(sheetUrl, { signal: request.signal })])
+      .then(async ([alphaTab, response]) => {
+        if (!response.ok) throw new Error(`Score request failed (${response.status})`);
+        const score = await response.arrayBuffer();
         if (disposed) return;
         const settings = new alphaTab.Settings();
         settings.core.useWorkers = false;
@@ -33,7 +36,7 @@ export function MusicXmlSheet({ sheetUrl, openSheet }: { sheetUrl: string; openS
         instance.error.on(() => {
           if (!disposed && !sawScore) setFailed(true);
         });
-        instance.load(sheetUrl);
+        instance.load(score);
       })
       .catch(() => {
         if (!disposed) setFailed(true);
@@ -41,6 +44,7 @@ export function MusicXmlSheet({ sheetUrl, openSheet }: { sheetUrl: string; openS
 
     return () => {
       disposed = true;
+      request.abort();
       api?.destroy();
     };
   }, [failed, sheetUrl]);

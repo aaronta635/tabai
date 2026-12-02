@@ -33,6 +33,7 @@ function SyncedSheet({
     const video = videoRef.current;
     if (!host || !scroller || !video || failed) return;
 
+    const request = new AbortController();
     let disposed = false;
     let holding = false;
     let heldBar = -1;
@@ -77,7 +78,10 @@ function SyncedSheet({
     video.addEventListener("ended", stop);
     if (!video.paused) start();
 
-    void import("@coderline/alphatab").then((alphaTab) => {
+    const load = Promise.all([import("@coderline/alphatab"), fetch(sheetUrl, { signal: request.signal })]);
+    void load.then(async ([alphaTab, response]) => {
+      if (!response.ok) throw new Error(`Score request failed (${response.status})`);
+      const score = await response.arrayBuffer();
       if (disposed) return;
       const settings = new alphaTab.Settings();
       settings.core.useWorkers = false;
@@ -153,13 +157,14 @@ function SyncedSheet({
           setFailed(message || "sheet failed");
         }
       });
-      instance.load(sheetUrl);
+      instance.load(score);
     }).catch((error: unknown) => {
       if (!disposed) setFailed(error instanceof Error ? error.message : "sheet failed");
     });
 
     return () => {
       disposed = true;
+      request.abort();
       window.clearInterval(timer);
       video.removeEventListener("timeupdate", follow);
       video.removeEventListener("seeked", follow);

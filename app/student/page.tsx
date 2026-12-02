@@ -13,7 +13,6 @@ import { formatWhen } from "@/lib/when";
 import { prisma } from "@/lib/prisma";
 import { JoinClassForm } from "@/components/student/join-class-form";
 import { AddPanel } from "@/components/disclosure";
-import { ActiveClass } from "@/components/studio-shell";
 import {
   AssignmentList,
   LessonCard,
@@ -88,8 +87,9 @@ export default async function StudentHomePage() {
 
   const pieces = assigned.filter((row) => row.piece);
   const sentPieceIds = new Set(sentPieces.map((row) => row.pieceId));
-  const nextPiece =
-    pieces.find((row) => row.piece && !sentPieceIds.has(row.piece.id))?.piece ?? pieces.find((row) => row.piece)?.piece;
+  const nextAssignment = pieces.find((row) => row.piece && !sentPieceIds.has(row.piece.id)) ?? pieces[0];
+  const nextPiece = nextAssignment?.piece;
+  const otherAssignments = pieces.filter((row) => row.id !== nextAssignment?.id);
   const submitHref = nextPiece
     ? `/student/work/${nextPiece.code}`
     : demoPieces[0]
@@ -103,10 +103,9 @@ export default async function StudentHomePage() {
 
   return (
     <div className="rd-dashboard space-y-6">
-      {focus ? <ActiveClass name={focus.name} /> : null}
       <StudioTitle
-        title={focus ? focus.name : hello}
-        meta={focus ? hello : undefined}
+        title={t.student.navHome}
+        meta={hello}
         action={
           (classes.length > 0 || demoPieces.length > 0) && !nextPiece ? (
             <Link href={submitHref} className="btn submit-jump">
@@ -115,13 +114,13 @@ export default async function StudentHomePage() {
           ) : undefined
         }
       />
-      {classes.length > 1 ? (
+      {classes.length > 0 ? (
         <nav className="class-switch" aria-label={t.student.navClasses}>
           {classes.map((row) => (
             <Link
               key={row.class.id}
               href={`/student/classes/${row.class.id}`}
-              aria-current={focus && row.class.id === focus.id ? "page" : undefined}
+              data-focus-class={row.class.id === focus?.id || undefined}
             >
               {row.class.name}
             </Link>
@@ -146,12 +145,13 @@ export default async function StudentHomePage() {
           <div className="studio-student-lead">
             {nextPiece ? (
               <section className="studio-panel student-current-piece">
-                <img className="studio-task-art" src="/brand/para/resources/para-expressive-practise-grain.svg" width="86" height="86" alt="" />
-                <p className="page-meta">{t.student.assignedPieces}</p>
-                <h2>{nextPiece.title}</h2>
-                <p className="text-sm">{t.student.teacherLabel}: {nextPiece.teacher.name}</p>
-                <div className="student-actions">
-                  <Link href={submitHref} className="btn">{t.student.submitVideo}</Link>
+                <div className="studio-task-copy">
+                  <p className="page-meta">{t.student.assignedPieces}</p>
+                  <h2>{nextPiece.title}</h2>
+                  <p className="text-sm">{t.student.teacherLabel}: {nextPiece.teacher.name}</p>
+                  <div className="student-actions">
+                    <Link href={submitHref} className="btn">{t.student.submitVideo}</Link>
+                  </div>
                 </div>
               </section>
             ) : null}
@@ -164,28 +164,26 @@ export default async function StudentHomePage() {
               {latestReply ? <p className="line-clamp line-clamp-3">{latestReply.text}</p> : null}
             </SideNote>
           </div>
-          <div className="dash">
+          <div className="dash studio-student-followup">
             <div className="space-y-6">
-              <AssignmentList
+              {otherAssignments.length > 0 || !nextPiece ? <AssignmentList
                 title={t.student.assignedPieces}
                 empty={t.student.noWork}
-                track
-                historyLabel={t.student.sentBefore}
-                rows={pieces.slice(0, 5).flatMap((row) =>
+                rows={otherAssignments.slice(0, 5).flatMap((row) =>
                   row.piece
                     ? [
                         {
+                          id: row.id,
                           href: `/student/work/${row.piece.code}`,
                           title: row.piece.title,
                           meta: [row.class?.name, row.goal].filter(Boolean).join(" · "),
                           status: duePhrase(row.dueAt, locale, t.student.due) ?? "",
-                          progress: sentPieceIds.has(row.piece.id) ? 1 : 0,
-                          fraction: sentPieceIds.has(row.piece.id) ? "1/1" : "0/1",
+                          note: sentPieceIds.has(row.piece.id) ? t.student.sentBefore : undefined,
                         },
                       ]
                     : [],
                 )}
-              />
+              /> : null}
 
               <ReviewTable
                 title={t.student.practiceVideos}
@@ -248,6 +246,7 @@ export default async function StudentHomePage() {
         title={t.student.demoSongs}
         empty={t.student.demoSongsHelp}
         rows={demoPieces.map((piece) => ({
+          id: piece.id,
           href: `/student/work/${piece.code}`,
           title: piece.title,
           meta: "",

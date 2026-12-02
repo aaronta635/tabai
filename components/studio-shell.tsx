@@ -195,8 +195,8 @@ export function StudioShell({
   }
 
   const rail = (
-    <div className="flex h-full flex-col px-3 pb-4 pt-5">
-      <div className="mb-6 px-2">
+    <div className="studio-rail-inner flex h-full flex-col px-3 pb-4 pt-4">
+      <div className="studio-rail-brand mb-5 px-2">
         <Link href={home} className="inline-flex" aria-label="PARA">
           <BrandMark />
         </Link>
@@ -244,7 +244,7 @@ export function StudioShell({
   return (
     <ActiveClassContext.Provider value={setActiveClass}>
     <div className={`para-rd studio-shell flex min-h-dvh${Boolean(variant) ? ` student-ui${variant === "teacher" ? " teacher-ui" : ""}` : ""}`}>
-      <aside className="studio-rail hidden w-60 shrink-0 lg:block">{rail}</aside>
+      <aside className="studio-rail studio-desktop-rail hidden shrink-0 lg:block">{rail}</aside>
 
       {drawerVisible ? (
         <div inert={!railOpen} aria-hidden={!railOpen || undefined} data-closing={!railOpen || undefined} className="fixed inset-0 z-50 lg:hidden" role={railOpen && variant ? "dialog" : undefined} aria-modal={Boolean(variant) ? true : undefined} aria-label={Boolean(variant) ? labels.menu : undefined}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 export function PieceSelect({
   label,
@@ -17,6 +17,7 @@ export function PieceSelect({
 }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const selected = options.find((option) => option.id === value);
 
   return (
@@ -25,6 +26,7 @@ export function PieceSelect({
         {label}
       </p>
       <button
+        ref={triggerRef}
         type="button"
         className="piece-select-trigger"
         aria-haspopup="listbox"
@@ -45,6 +47,7 @@ export function PieceSelect({
                 onClick={() => {
                   onChange(option.id);
                   setOpen(false);
+                  triggerRef.current?.focus();
                 }}
               >
                 <span>{option.label}</span>

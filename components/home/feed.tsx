@@ -133,14 +133,15 @@ export function ReviewTable({
   empty: string;
   action?: React.ReactNode;
   columns: [string, string, string];
-  rows: { href: string; title: string; meta: string; when: string; status: string }[];
+  rows: { href: string; title: string; meta: string; when: string; status?: string }[];
 }) {
+  const hasStatus = rows.some((row) => row.status);
   return (
-    <section className="studio-panel">
+    <section className="studio-panel" aria-label={title}>
       {action ? (
         <header className="studio-queue-head">
-          <div><h2 className="font-display">{title}</h2>{action}</div>
-          <img src="/brand/para/resources/para-expressive-review-grain.svg" width="88" height="88" alt="" />
+          <h2 className="font-display">{title}</h2>
+          {action}
         </header>
       ) : <h2 className="font-display">{title}</h2>}
       {rows.length === 0 ? (
@@ -151,7 +152,7 @@ export function ReviewTable({
             <tr>
               <th>{columns[0]}</th>
               <th>{columns[1]}</th>
-              <th>{columns[2]}</th>
+              {hasStatus ? <th>{columns[2]}</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -164,9 +165,7 @@ export function ReviewTable({
                   </Link>
                 </td>
                 <td className="tabular text-ink-soft">{row.when}</td>
-                <td>
-                  <span className="status-chip">{row.status}</span>
-                </td>
+                {hasStatus ? <td>{row.status ? <span className="status-chip">{row.status}</span> : null}</td> : null}
               </tr>
             ))}
           </tbody>
@@ -181,14 +180,12 @@ export function AssignmentList({
   empty,
   rows,
   track = false,
-  historyLabel,
   tourId,
 }: {
   title: string;
   empty: string;
-  rows: { href: string; title: string; meta: string; status: string; progress?: number; fraction?: string }[];
+  rows: { id: string; href: string; title: string; meta: string; status: string; note?: string; progress?: number; fraction?: string }[];
   track?: boolean;
-  historyLabel?: string;
   tourId?: string;
 }) {
   return (
@@ -199,19 +196,20 @@ export function AssignmentList({
       ) : (
         <ul>
           {rows.map((row) => (
-            <li key={row.href + row.title + row.status}>
+            <li key={row.id}>
               <Link href={row.href} className="assign-row">
                 <span className="min-w-0">
                   <span className="block font-medium">{row.title}</span>
                   {row.meta ? <span className="mt-0.5 block text-xs text-ink-soft">{row.meta}</span> : null}
                 </span>
-                <span className="flex shrink-0 items-center gap-3">
+                <span className="assign-row-meta flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {row.note ? <span className="text-xs text-ink-soft">{row.note}</span> : null}
                   {track ? (
                     <span className="meter-row">
-                      <span>{historyLabel ? `${historyLabel}: ` : ""}{row.fraction ?? "—"}</span>
-                      {!historyLabel ? <span className="meter is-slot" aria-hidden>
+                      <span>{row.fraction ?? "—"}</span>
+                      <span className="meter is-slot" aria-hidden>
                         <span style={{ width: `${Math.round((row.progress ?? 0) * 100)}%` }} />
-                      </span> : null}
+                      </span>
                     </span>
                   ) : null}
                   {row.status ? <span className="status-chip">{row.status}</span> : null}

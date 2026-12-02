@@ -31,17 +31,6 @@ export default async function SettingsPage() {
         <ThemeToggle theme={theme} labels={{ on: t.theme.on, off: t.theme.off }} />
         <ReplayTour label={t.tour.again} />
       </section>
-      <form action={deleteTeacherAccountAction} className="teacher-danger rd-destructive studio-panel space-y-3 pb-4">
-        <h2>{t.teacher.deleteAccount}</h2>
-        <p className="text-sm leading-relaxed">{t.teacher.deleteAccountBody}</p>
-        <label className="delete-confirm text-sm">
-          <input type="checkbox" name="confirm" value="yes" required />
-          <span>{t.teacher.deleteAccountConfirm}</span>
-        </label>
-        <button type="submit" className="btn">
-          {t.teacher.deleteAccount}
-        </button>
-      </form>
       <form action={updateDelivery} className="studio-panel space-y-3 pb-4">
         <label className="block">
           <span className="field-label">{t.teacher.delivery}</span>
@@ -83,6 +72,17 @@ export default async function SettingsPage() {
           ))}
         </ul>
       </SectionPanel>
+      <form action={deleteTeacherAccountAction} className="teacher-danger rd-destructive studio-panel space-y-3 pb-4">
+        <h2>{t.teacher.deleteAccount}</h2>
+        <p className="text-sm leading-relaxed">{t.teacher.deleteAccountBody}</p>
+        <label className="delete-confirm text-sm">
+          <input type="checkbox" name="confirm" value="yes" required />
+          <span>{t.teacher.deleteAccountConfirm}</span>
+        </label>
+        <button type="submit" className="btn">
+          {t.teacher.deleteAccount}
+        </button>
+      </form>
     </div>
   );
 }

@@ -379,7 +379,7 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
       ) : null}
 
       {variant && desk ? (
-        <section className="submit-card space-y-5">
+        <section className="submit-card space-y-5" data-file-selected={Boolean(video) || undefined}>
           <div className="submit-card-head">
             <h2>{t("newSubmission")}</h2>
             <p>{t("dropHint")}</p>

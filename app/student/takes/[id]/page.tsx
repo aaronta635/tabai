@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { signInPath } from "@/lib/return-path";
 import { deleteOwnTake } from "@/app/student/actions";
@@ -57,9 +58,17 @@ export default async function StudentTakePage({ params }: { params: Promise<{ id
     copy: studentPitchCopy(t.student),
   });
 
+  const showReplyFirst = Boolean(reply) && take.kind !== "practice";
+  const recording = video ? (
+    <video src={video} controls playsInline className="rd-student-feedback-media" />
+  ) : (
+    <p className="rd-media-empty" role="status">{t.student.videoPending}</p>
+  );
+
   return (
-    <div className="student-detail">
+    <div className="student-detail" data-has-reply={showReplyFirst || undefined}>
       <header className="rd-student-feedback-header">
+        <Link href="/student/takes" className="studio-back">← {t.student.navTakes}</Link>
         <div className="rd-student-feedback-context">
           <p className="page-meta">{formatWhen(take.submittedAt, locale)}</p>
           {reply && take.kind !== "practice" ? <span className="status-chip is-quiet">{t.student.replied}</span> : null}
@@ -67,11 +76,7 @@ export default async function StudentTakePage({ params }: { params: Promise<{ id
         <h1 className="font-display">{take.piece.title}</h1>
         {take.studentNote ? <p className="mt-3 whitespace-pre-wrap leading-relaxed">{take.studentNote}</p> : null}
       </header>
-      {video ? (
-        <video src={video} controls playsInline className="rd-student-feedback-media" />
-      ) : (
-        <p className="rd-media-empty" role="status">{t.student.videoPending}</p>
-      )}
+      {!showReplyFirst ? recording : null}
       {take.kind === "practice" ? (
         <PracticeTakePitch clip={pitch} />
       ) : (
@@ -84,6 +89,7 @@ export default async function StudentTakePage({ params }: { params: Promise<{ id
           {reply ? <p className="whitespace-pre-wrap leading-relaxed">{reply.text}</p> : null}
         </section>
       )}
+      {showReplyFirst ? recording : null}
       <div className="rd-student-feedback-actions">
         <DeleteTakeButton
           icon={<ParaIcon name="trash" />}

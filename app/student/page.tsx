@@ -142,10 +142,11 @@ export default async function StudentHomePage() {
           </div>
         </section>
       ) : (
-        <div className="dash">
-          <div className="space-y-6">
+        <>
+          <div className="studio-student-lead">
             {nextPiece ? (
               <section className="studio-panel student-current-piece">
+                <img className="studio-task-art" src="/brand/para/resources/para-expressive-practise-grain.svg" width="86" height="86" alt="" />
                 <p className="page-meta">{t.student.assignedPieces}</p>
                 <h2>{nextPiece.title}</h2>
                 <p className="text-sm">{t.student.teacherLabel}: {nextPiece.teacher.name}</p>
@@ -155,67 +156,6 @@ export default async function StudentHomePage() {
               </section>
             ) : null}
 
-            <AssignmentList
-              title={t.student.assignedPieces}
-              empty={t.student.noWork}
-              track
-              historyLabel={t.student.sentBefore}
-              rows={pieces.slice(0, 5).flatMap((row) =>
-                row.piece
-                  ? [
-                      {
-                        href: `/student/work/${row.piece.code}`,
-                        title: row.piece.title,
-                        meta: [row.class?.name, row.goal].filter(Boolean).join(" · "),
-                        status: duePhrase(row.dueAt, locale, t.student.due) ?? "",
-                        progress: sentPieceIds.has(row.piece.id) ? 1 : 0,
-                        fraction: sentPieceIds.has(row.piece.id) ? "1/1" : "0/1",
-                      },
-                    ]
-                  : [],
-              )}
-            />
-
-            <ReviewTable
-              title={t.student.practiceVideos}
-              empty={t.student.noTakes}
-              columns={[t.student.thisPiece, t.student.colWhen, t.student.colStatus]}
-              rows={takes.map((row) => ({
-                href: `/student/takes/${row.id}`,
-                title: row.piece.title,
-                meta: row.kind === "practice" ? t.student.kindPractice : t.student.kindTake,
-                when: formatWhen(row.submittedAt, locale),
-                status: row.replies[0] ? t.student.replied : t.student.waitingReply,
-              }))}
-            />
-
-            <AddPanel icon={<ParaIcon name="plus" />} label={t.student.joinAnother}>
-              <JoinClassForm
-                placeholder={t.home.codePlaceholder}
-                submit={t.student.joinClass}
-                badCode={t.onboarding.badCode}
-              />
-            </AddPanel>
-          </div>
-          <aside className="space-y-3">
-            <section className="studio-panel space-y-3">
-              <h2 className="font-display text-base"><ParaIcon name="calendar" /> {t.student.nextLesson}</h2>
-              {nextLesson ? (
-                <div className="lesson-card-row">
-                  <LessonCard
-                    href={`/student/schedule?w=${weekParam(nextLesson.startsAt)}`}
-                    time={formatWhen(nextLesson.startsAt, locale)}
-                    title={nextLesson.title || nextLesson.class.name}
-                    meta={`${nextLesson.class.name} · ${nextLesson.class.teacher.name}`}
-                    status={t.student.upcoming}
-                    next
-                  />
-                </div>
-              ) : (
-                <Link href="/student/schedule" className="text-sm underline underline-offset-4">{t.student.noLessonYet}</Link>
-              )}
-            </section>
-
             <SideNote
               kicker={t.student.recentFeedback}
               title={latestReply ? latestReply.submission.piece.title : t.student.noFeedback}
@@ -223,18 +163,84 @@ export default async function StudentHomePage() {
             >
               {latestReply ? <p className="line-clamp line-clamp-3">{latestReply.text}</p> : null}
             </SideNote>
-            <PracticeLog
-              title={t.studio.practiceLog}
-              caption={
-                practice.totalMinutes > 0
-                  ? t.studio.practiceMinutes.replace("{n}", String(practice.totalMinutes))
-                  : t.studio.practiceLogEmpty
-              }
-              days={weekDayLabels(locale)}
-              heights={practice.heights}
-            />
-          </aside>
-        </div>
+          </div>
+          <div className="dash">
+            <div className="space-y-6">
+              <AssignmentList
+                title={t.student.assignedPieces}
+                empty={t.student.noWork}
+                track
+                historyLabel={t.student.sentBefore}
+                rows={pieces.slice(0, 5).flatMap((row) =>
+                  row.piece
+                    ? [
+                        {
+                          href: `/student/work/${row.piece.code}`,
+                          title: row.piece.title,
+                          meta: [row.class?.name, row.goal].filter(Boolean).join(" · "),
+                          status: duePhrase(row.dueAt, locale, t.student.due) ?? "",
+                          progress: sentPieceIds.has(row.piece.id) ? 1 : 0,
+                          fraction: sentPieceIds.has(row.piece.id) ? "1/1" : "0/1",
+                        },
+                      ]
+                    : [],
+                )}
+              />
+
+              <ReviewTable
+                title={t.student.practiceVideos}
+                empty={t.student.noTakes}
+                columns={[t.student.thisPiece, t.student.colWhen, t.student.colStatus]}
+                rows={takes.map((row) => ({
+                  href: `/student/takes/${row.id}`,
+                  title: row.piece.title,
+                  meta: row.kind === "practice" ? t.student.kindPractice : t.student.kindTake,
+                  when: formatWhen(row.submittedAt, locale),
+                  status: row.replies[0] ? t.student.replied : t.student.waitingReply,
+                }))}
+              />
+
+              <AddPanel icon={<ParaIcon name="plus" />} label={t.student.joinAnother}>
+                <JoinClassForm
+                  placeholder={t.home.codePlaceholder}
+                  submit={t.student.joinClass}
+                  badCode={t.onboarding.badCode}
+                />
+              </AddPanel>
+            </div>
+            <aside className="space-y-3">
+              <section className="studio-panel space-y-3">
+                <h2 className="font-display text-base"><ParaIcon name="calendar" /> {t.student.nextLesson}</h2>
+                {nextLesson ? (
+                  <div className="lesson-card-row">
+                    <LessonCard
+                      href={`/student/schedule?w=${weekParam(nextLesson.startsAt)}`}
+                      time={formatWhen(nextLesson.startsAt, locale)}
+                      title={nextLesson.title || nextLesson.class.name}
+                      meta={`${nextLesson.class.name} · ${nextLesson.class.teacher.name}`}
+                      status={t.student.upcoming}
+                      next
+                    />
+                  </div>
+                ) : (
+                  <Link href="/student/schedule" className="text-sm underline underline-offset-4">{t.student.noLessonYet}</Link>
+                )}
+              </section>
+
+
+              <PracticeLog
+                title={t.studio.practiceLog}
+                caption={
+                  practice.totalMinutes > 0
+                    ? t.studio.practiceMinutes.replace("{n}", String(practice.totalMinutes))
+                    : t.studio.practiceLogEmpty
+                }
+                days={weekDayLabels(locale)}
+                heights={practice.heights}
+              />
+            </aside>
+          </div>
+        </>
       )}
 
       <AssignmentList

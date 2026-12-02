@@ -1,5 +1,7 @@
 "use client";
 
+import { useExitContent } from "@/components/ui/use-exit-content";
+
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, Suspense, useContext, useEffect, useState, useRef, useId } from "react";
@@ -119,11 +121,14 @@ export function StudioShell({
 }) {
   const pathname = usePathname();
   const [railOpen, setRailOpen] = useState(false);
+  const [menuReady, setMenuReady] = useState(false);
+  const lastPath = useRef(pathname);
   const [activeClass, setActiveClass] = useState<string | null>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const drawerId = useId();
+  const drawerVisible = useExitContent(railOpen ? true : null);
 
   useEffect(() => {
     if (!variant || !railOpen) return;
@@ -158,7 +163,9 @@ export function StudioShell({
 
 
   useEffect(() => {
-    setRailOpen(false);
+    setMenuReady(true);
+    if (lastPath.current !== pathname) setRailOpen(false);
+    lastPath.current = pathname;
   }, [pathname]);
 
   useEffect(() => {
@@ -239,8 +246,8 @@ export function StudioShell({
     <div className={`para-rd studio-shell flex min-h-dvh${Boolean(variant) ? ` student-ui${variant === "teacher" ? " teacher-ui" : ""}` : ""}`}>
       <aside className="studio-rail hidden w-60 shrink-0 lg:block">{rail}</aside>
 
-      {railOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden" role={Boolean(variant) ? "dialog" : undefined} aria-modal={Boolean(variant) ? true : undefined} aria-label={Boolean(variant) ? labels.menu : undefined}>
+      {drawerVisible ? (
+        <div inert={!railOpen} aria-hidden={!railOpen || undefined} data-closing={!railOpen || undefined} className="fixed inset-0 z-50 lg:hidden" role={railOpen && variant ? "dialog" : undefined} aria-modal={Boolean(variant) ? true : undefined} aria-label={Boolean(variant) ? labels.menu : undefined}>
           <button
             type="button"
             className={`absolute inset-0 bg-void/40${Boolean(variant) ? " student-nav-backdrop" : ""}`}
@@ -262,12 +269,13 @@ export function StudioShell({
 
       <div ref={contentRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="studio-mobile-bar lg:hidden">
-          <button ref={menuRef} type="button" className="studio-menu" aria-label={labels.menu} aria-expanded={Boolean(variant) ? railOpen : undefined} aria-controls={Boolean(variant) && railOpen ? drawerId : undefined} onClick={() => setRailOpen(true)}>
+          <button ref={menuRef} type="button" disabled={!menuReady} className="studio-menu" aria-label={labels.menu} aria-expanded={Boolean(variant) ? railOpen : undefined} aria-controls={Boolean(variant) && railOpen ? drawerId : undefined} onClick={() => setRailOpen(true)}>
             {Boolean(variant) ? <ParaIcon name="menu" /> : "☰"}
           </button>
           <Link href={home} aria-label="PARA">
             <BrandMark compact />
           </Link>
+          <span className="studio-mobile-location">{items.find((item) => active(item.href, item.exact))?.label}</span>
         </div>
         <main className="min-w-0 flex-1">
           <div className="studio-main px-4 py-6 lg:px-8 lg:py-7">

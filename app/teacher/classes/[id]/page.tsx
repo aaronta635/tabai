@@ -90,70 +90,71 @@ export default async function ClassDetailPage({ params }: { params: Promise<{ id
         ) : null}
       </AddPanel>
 
-      <SectionPanel title={t.teacher.roster} count={roster.length}>
-        {roster.length === 0 ? (
-          <p className="text-sm text-ink-soft">{t.teacher.rosterEmpty}</p>
-        ) : (
-          <ul className="divide-y divide-ink/10">
-            {roster.map((row) => (
-              <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="truncate">{row.student!.name}</p>
-                  <p className="font-ui truncate text-xs text-ink-soft">
-                    {row.invitedEmail ?? row.student!.email}
-                  </p>
-                </div>
-                {row.approvedAt ? (
-                  <span className="font-ui text-xs text-ink-soft">{t.teacher.approved}</span>
-                ) : (
-                  <form action={approveMembershipForm}>
-                    <input type="hidden" name="membershipId" value={row.id} />
-                    <button type="submit" className="btn px-3 py-1.5 text-xs">
-                      {t.teacher.approve}
-                    </button>
-                  </form>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </SectionPanel>
-
-      <SectionPanel title={t.teacher.assignedWork} count={studioClass.assignments.length}>
-        {studioClass.assignments.length === 0 ? (
-          <p className="text-sm text-ink-soft">{t.teacher.assignedEmpty}</p>
-        ) : (
-          <table className="studio-table">
-            <thead>
-              <tr>
-                <th>{t.teacher.colPiece}</th>
-                <th>{t.teacher.due}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {studioClass.assignments.map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    <Link
-                      href={row.pieceId ? `/teacher/curriculum/${row.pieceId}` : "/teacher/curriculum"}
-                      className="font-semibold"
-                    >
-                      {row.piece?.title ?? row.part?.name}
-                    </Link>
-                  </td>
-                  <td className="text-sm text-ink-soft">
-                    {row.dueAt ? (
-                      formatDueLabel(row.dueAt, locale)
-                    ) : (
-                      <DueField assignmentId={row.id} label={t.teacher.due} action={setAssignmentDue} />
-                    )}
-                  </td>
+      <div className="studio-class-desk">
+        <SectionPanel title={t.teacher.assignedWork} count={studioClass.assignments.length}>
+          {studioClass.assignments.length === 0 ? (
+            <p className="text-sm text-ink-soft">{t.teacher.assignedEmpty}</p>
+          ) : (
+            <table className="studio-table">
+              <thead>
+                <tr>
+                  <th>{t.teacher.colPiece}</th>
+                  <th>{t.teacher.due}</th>
                 </tr>
+              </thead>
+              <tbody>
+                {studioClass.assignments.map((row) => (
+                  <tr key={row.id}>
+                    <td>
+                      <Link
+                        href={row.pieceId ? `/teacher/curriculum/${row.pieceId}` : "/teacher/curriculum"}
+                        className="font-semibold"
+                      >
+                        {row.piece?.title ?? row.part?.name}
+                      </Link>
+                    </td>
+                    <td className="text-sm text-ink-soft">
+                      {row.dueAt ? (
+                        formatDueLabel(row.dueAt, locale)
+                      ) : (
+                        <DueField assignmentId={row.id} label={t.teacher.due} action={setAssignmentDue} />
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </SectionPanel>
+        <SectionPanel title={t.teacher.roster} count={roster.length}>
+          {roster.length === 0 ? (
+            <p className="text-sm text-ink-soft">{t.teacher.rosterEmpty}</p>
+          ) : (
+            <ul className="divide-y divide-ink/10">
+              {roster.map((row) => (
+                <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate">{row.student!.name}</p>
+                    <p className="font-ui truncate text-xs text-ink-soft">
+                      {row.invitedEmail ?? row.student!.email}
+                    </p>
+                  </div>
+                  {row.approvedAt ? (
+                    <span className="font-ui text-xs text-ink-soft">{t.teacher.approved}</span>
+                  ) : (
+                    <form action={approveMembershipForm}>
+                      <input type="hidden" name="membershipId" value={row.id} />
+                      <button type="submit" className="btn px-3 py-1.5 text-xs">
+                        {t.teacher.approve}
+                      </button>
+                    </form>
+                  )}
+                </li>
               ))}
-            </tbody>
-          </table>
-        )}
-      </SectionPanel>
+            </ul>
+          )}
+        </SectionPanel>
+      </div>
 
       <SectionPanel title={t.teacher.upcoming} count={studioClass.sessions.length}>
         {studioClass.sessions.length === 0 ? (

@@ -299,11 +299,11 @@ export function QueueClient({
         <article className="lms-card teacher-review mt-6 p-4">
           <header className="rd-review-header flex items-start justify-between gap-3">
             <div>
-              <p className="font-display text-2xl">{item.studentName}</p>
+              {!hideTabs ? <p className="font-display text-2xl">{item.studentName}</p> : null}
               <p className="text-sm text-ink-soft">
-                {item.pieceTitle}
+                {!hideTabs ? item.pieceTitle : null}
                 {item.submissionKind === "overdub" ? ` · ${t("overdub")}` : item.submissionKind === "practice" ? ` · ${t("practice")}` : ""}
-                {" · "}
+                {!hideTabs || item.submissionKind !== "take" ? " · " : ""}
                 {waitLabel(item.waitingMs)} {t("waiting")}
               </p>
             </div>

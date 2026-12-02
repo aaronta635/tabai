@@ -47,11 +47,11 @@ export function TeacherAppShell({
       kicker={t.studio.kicker}
       items={[
         { href: "/teacher", icon: "home", label: t.teacher.navGeneral, exact: true },
-        { href: "/teacher/schedule", icon: "calendar", label: t.teacher.navSchedule },
-        { href: "/teacher/classes", icon: "class", label: t.teacher.navClasses },
-        { href: "/teacher/curriculum", icon: "assignment", label: t.teacher.navCurriculum },
         { href: "/teacher/submissions", icon: "video", label: t.teacher.navSubmissions },
+        { href: "/teacher/classes", icon: "class", label: t.teacher.navClasses },
         { href: "/teacher/roster", icon: "progress", label: t.teacher.navRoster },
+        { href: "/teacher/curriculum", icon: "assignment", label: t.teacher.navCurriculum },
+        { href: "/teacher/schedule", icon: "calendar", label: t.teacher.navSchedule },
         { href: "/teacher/settings", icon: "settings", label: t.teacher.settings },
       ]}
       search={{ action: "/teacher/search", placeholder: t.studio.search }}

@@ -17,7 +17,6 @@ import {
   LessonList,
   PracticeLog,
   ReviewTable,
-  SideNote,
   StudioTitle,
   weekDayLabels,
 } from "@/components/home/feed";
@@ -147,6 +146,7 @@ export default async function TeacherDashboard() {
           <div className="rd-review-priority">
           <ReviewTable
             title={t.teacher.unanswered}
+            action={<Link href="/teacher/submissions" className="btn">{t.teacher.reviewQueue}</Link>}
             empty={t.teacher.noUnanswered}
             columns={[t.teacher.colStudent, t.teacher.fromDate, t.teacher.colStatus]}
             rows={waiting.map((row) => {
@@ -218,17 +218,7 @@ export default async function TeacherDashboard() {
                 meta: session.class.name,
               }))}
             />
-            <SideNote
-              kicker={t.teacher.reviewQueue}
-              title={waiting.length ? String(waiting.length) : t.teacher.noUnanswered}
-              href="/teacher/submissions"
-            >
-              {waiting.slice(0, 2).map((row) => (
-                <p key={row.id}>
-                  {row.student.name} · {row.piece.title}
-                </p>
-              ))}
-            </SideNote>
+
             <PracticeLog
               title={t.studio.practiceLog}
               caption={

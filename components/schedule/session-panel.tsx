@@ -1,5 +1,7 @@
 "use client";
 
+import { useExitContent } from "@/components/ui/use-exit-content";
+
 import { useEffect, useState, useRef, useId } from "react";
 import { useWorkspaceDialogFocus } from "@/components/ui/use-workspace-dialog-focus";
 import { useStudentDialogFocus } from "@/components/student/use-dialog-focus";
@@ -49,7 +51,8 @@ export function TeacherSessionPanel({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [currentDraft, setDraft] = useState<Draft | null>(null);
+  const draft = useExitContent(open ? currentDraft : null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useWorkspaceDialogFocus(dialogRef, open && Boolean(draft), onClose);
@@ -91,12 +94,12 @@ export function TeacherSessionPanel({
     }
   }, [open, event, draftStartsAt, classes]);
 
-  if (!open || !draft) return null;
+  if (!draft) return null;
 
   const saved = Boolean(draft.id);
 
   return (
-    <div ref={dialogRef} className="schedule-overlay" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div ref={dialogRef} className="schedule-overlay" data-closing={!open || undefined} inert={!open} aria-hidden={!open || undefined} role={open ? "dialog" : undefined} aria-modal="true" aria-labelledby={titleId}>
       <button type="button" tabIndex={-1} className="schedule-overlay-backdrop" aria-label={t("closePanel")} onClick={onClose} />
       <div className="schedule-sheet">
         <header className="schedule-sheet-head">
@@ -268,7 +271,7 @@ export function TeacherSessionPanel({
 export function StudentSessionPanel({
   open,
   onClose,
-  event,
+  event: selectedEvent,
   attendance,
   locale,
 }: {
@@ -282,12 +285,13 @@ export function StudentSessionPanel({
   const tTeacher = useTranslations("teacher");
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const event = useExitContent(open ? selectedEvent : null);
   useStudentDialogFocus(dialogRef, open && Boolean(event), onClose);
 
-  if (!open || !event) return null;
+  if (!event) return null;
 
   return (
-    <div ref={dialogRef} className="schedule-overlay" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div ref={dialogRef} className="schedule-overlay" data-closing={!open || undefined} inert={!open} aria-hidden={!open || undefined} role={open ? "dialog" : undefined} aria-modal="true" aria-labelledby={titleId}>
       <button type="button" tabIndex={-1} className="schedule-overlay-backdrop" aria-label={t("close")} onClick={onClose} />
       <div className="schedule-sheet">
         <header className="schedule-sheet-head">

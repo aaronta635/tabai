@@ -1,0 +1,162 @@
+/* PARA's Musical Window coral identifies a current destination or a learning task.
+   Keep text, focus, semantic notices and the observation selector independent. */
+.para-rd.studio-shell {
+  --studio-coral: #ff6347;
+  --studio-accent-text: #973c29;
+  --studio-blush: color-mix(in srgb, var(--studio-coral) 10%, var(--rd-canvas));
+  --studio-accent-line: color-mix(in srgb, var(--studio-coral) 30%, var(--rd-line));
+}
+[data-theme="dark"] .para-rd.studio-shell {
+  --studio-accent-text: #ffb39e;
+  --studio-blush: color-mix(in srgb, var(--studio-coral) 13%, var(--rd-canvas));
+}
+
+.para-rd.studio-shell .studio-nav-link[aria-current="page"] {
+  color: var(--studio-accent-text);
+  background: var(--studio-blush);
+  box-shadow: inset 3px 0 var(--studio-coral);
+  border-color: transparent;
+}
+.para-rd.studio-shell .studio-nav-link[href$="/settings"] {
+  margin-block-start: 16px;
+}
+.studio-mobile-location {
+  margin-inline-start: auto;
+  color: var(--rd-muted);
+  font-size: .85rem;
+  font-weight: 600;
+}
+.para-rd.studio-shell .studio-mobile-bar { align-items: center; }
+.para-rd .studio-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--rd-muted);
+  font-size: .875rem;
+}
+
+.para-rd.studio-shell .rd-review-priority > .studio-panel {
+  border-inline-start: 1px solid var(--rd-line);
+  padding-top: 0;
+}
+.studio-queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-inline: -1px;
+  padding-block: 22px 16px;
+  border-bottom: 1px solid var(--studio-accent-line);
+}
+.para-rd .studio-queue-head h2,
+.para-rd.studio-shell .student-current-piece h2 {
+  font-size: clamp(1.55rem, 2.3vw, 2.35rem);
+  line-height: 1.18;
+  margin: 0 0 12px;
+}
+.studio-queue-head img { width: clamp(64px, 8vw, 105px); height: auto; }
+.para-rd.studio-shell :is(.take-sleeve.is-waiting,.rd-review-priority tr) .status-chip {
+  background: var(--studio-blush);
+  color: var(--studio-accent-text);
+  border-color: var(--studio-accent-line);
+}
+.para-rd.studio-shell .take-sleeve.is-waiting {
+  box-shadow: inset 3px 0 var(--studio-coral);
+}
+.studio-student-lead { display: grid; gap: 16px; }
+.studio-student-lead > * { min-width: 0; }
+.para-rd.studio-shell .studio-student-lead .student-current-piece {
+  background: var(--studio-blush);
+  border: 1px solid var(--studio-accent-line);
+  padding: clamp(20px, 2.2vw, 32px);
+  display: flow-root;
+}
+.studio-task-art { float: right; margin-inline-start: 12px; width: clamp(64px, 8vw, 100px); height: auto; }
+.para-rd .student-current-piece .page-meta { color: var(--studio-accent-text); margin-bottom: 12px; }
+.para-rd .studio-student-lead .side-card {
+  align-content: center;
+  padding: clamp(18px, 2.2vw, 30px);
+}
+.para-rd .studio-student-lead a.side-card h2,
+.para-rd .rd-student-reply h2 { display: flex; gap: 9px; align-items: center; }
+.para-rd .studio-student-lead a.side-card h2::before,
+.para-rd [data-has-reply] .rd-student-reply h2::before {
+  content: ""; background: var(--studio-coral); width: 9px; height: 9px;
+  border-radius: 50%; flex: none;
+}
+.para-rd.studio-shell [data-has-reply] .rd-student-reply {
+  border-top: 3px solid var(--studio-coral);
+  padding: clamp(20px, 2.8vw, 38px);
+}
+.para-rd.studio-shell .rd-student-reply p { font-size: clamp(1rem,1.3vw,1.2rem); line-height: 1.7; }
+.para-rd.studio-shell .submit-card[data-file-selected] .submit-drop,
+.para-rd.studio-shell .student-mode[aria-pressed="true"],
+.para-rd.studio-shell .class-switch [aria-current="page"] {
+  background: var(--studio-blush);
+  border-color: var(--studio-accent-line);
+  box-shadow: inset 0 -2px var(--studio-accent-text);
+}
+.para-rd.studio-shell :is(.meter-tall,.meter,.group-meter) > span { background: var(--studio-coral); }
+.para-rd.studio-shell .schedule-event { border-inline-start: 3px solid var(--studio-accent-text); }
+.para-rd.studio-shell .group-card-title { font-size: clamp(1.08rem,1.5vw,1.4rem); }
+.para-rd.studio-shell .teacher-feedback {
+  padding-block-start: 18px;
+  border-block-start: 2px solid var(--rd-line);
+}
+@media (min-width: 900px) {
+  .studio-student-lead:has(.student-current-piece) { grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); }
+}
+@media (min-width: 1280px) {
+  .para-rd.studio-shell .rd-dashboard .dash { grid-template-columns: minmax(0,1.85fr) minmax(270px,1fr); }
+  .para-rd.studio-shell .student-detail { max-width: 1380px; }
+}
+@media (hover:hover) {
+  .para-rd.studio-shell :is(.assign-row,.sent-list a,.take-sleeve-main,.studio-nav-link):hover {
+    background-color: var(--rd-surface);
+  }
+  .para-rd.studio-shell .studio-student-lead a.side-card:hover { border-color: var(--studio-accent-text); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .para-rd.studio-shell :is(.btn,.studio-nav-link,.student-mode,.chip,.side-card,.class-switch a) {
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 140ms ease-out, box-shadow 150ms ease-out;
+  }
+  .para-rd.studio-shell :is(.btn,.student-mode,.chip):active:not(:disabled) { transform: scale(.98); }
+  .para-rd.studio-shell details[open] > :not(summary) { animation: rd-enter 170ms ease-out; }
+  .para-rd.studio-shell .rd-success { animation: rd-enter 180ms ease-out; }
+  .para-rd.studio-shell [role="dialog"] > .studio-rail { animation: studio-drawer-in 210ms ease-out; }
+  .para-rd.studio-shell .schedule-sheet { animation: rd-enter 210ms ease-out; }
+}
+@keyframes studio-drawer-in { from { opacity: .85; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+
+.studio-library, .studio-class-desk { display: grid; gap: 16px; align-items: start; }
+.studio-library > *, .studio-class-desk > * { min-width: 0; }
+.studio-library-classes {
+  background: var(--rd-canvas); border: 1px solid var(--rd-line);
+  border-radius: var(--rd-radius-card); padding: 18px;
+}
+.para-rd.studio-shell.student-ui .rd-history tr[data-replied] .status-chip {
+  color: var(--studio-accent-text); background: var(--studio-blush);
+}
+.para-rd.studio-shell.student-ui .student-activity td::before { background: var(--studio-coral); }
+.para-rd.studio-shell.student-ui .rd-activity .student-stat-grid { gap: 12px; }
+.para-rd.studio-shell.student-ui .rd-activity .student-stat-grid > div {
+  padding: 12px; border-inline-start: 2px solid var(--studio-accent-line);
+}
+.para-rd.studio-shell.student-ui .studio-nav-link[aria-current="page"] {
+  background: var(--studio-blush); box-shadow: inset 3px 0 var(--studio-coral);
+}
+.para-rd.studio-shell.student-ui .studio-queue-head .btn { min-height: 44px; }
+@media (min-width: 1100px) {
+  .studio-class-desk { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); }
+  .studio-library:has(.studio-library-classes) { grid-template-columns: minmax(0,1fr) minmax(195px,22%); }
+  .studio-library-classes { position: sticky; top: 24px; }
+  .para-rd.studio-shell .rd-activity { display: grid; grid-template-columns: minmax(210px,.65fr) minmax(0,1.35fr); align-items: start; gap: 16px; }
+  .para-rd.studio-shell .rd-activity > * { margin: 0; }
+  .para-rd.studio-shell .rd-activity header { grid-column: 1 / -1; }
+  .para-rd.studio-shell.student-ui .rd-activity .student-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+.para-rd [data-closing="true"] { pointer-events: none; }
+@media (prefers-reduced-motion:no-preference) {
+  .para-rd.studio-shell [data-closing="true"] { animation: studio-dismiss 210ms ease-in both; }
+}
+@keyframes studio-dismiss { to { opacity: 0; } }

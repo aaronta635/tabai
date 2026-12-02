@@ -126,16 +126,23 @@ export function ReviewTable({
   title,
   empty,
   columns,
+  action,
   rows,
 }: {
   title: string;
   empty: string;
+  action?: React.ReactNode;
   columns: [string, string, string];
   rows: { href: string; title: string; meta: string; when: string; status: string }[];
 }) {
   return (
     <section className="studio-panel">
-      <h2 className="font-display">{title}</h2>
+      {action ? (
+        <header className="studio-queue-head">
+          <div><h2 className="font-display">{title}</h2>{action}</div>
+          <img src="/brand/para/resources/para-expressive-review-grain.svg" width="88" height="88" alt="" />
+        </header>
+      ) : <h2 className="font-display">{title}</h2>}
       {rows.length === 0 ? (
         <p className="mb-4 text-sm text-ink-soft">{empty}</p>
       ) : (

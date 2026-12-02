@@ -53,9 +53,10 @@ export function StudentAppShell({
       kicker={t.studio.kicker}
       items={[
         { href: "/student", icon: "home", label: t.student.navHome, exact: true },
-        { href: "/student/schedule", icon: "calendar", label: t.student.navSchedule },
-        { href: "/student/classes", icon: "class", label: t.student.navClasses },
+        { href: "/student/work", icon: "assignment", label: t.student.navWork },
         { href: "/student/takes", icon: "video", label: t.student.navTakes },
+        { href: "/student/classes", icon: "class", label: t.student.navClasses },
+        { href: "/student/schedule", icon: "calendar", label: t.student.navSchedule },
         { href: "/student/progress", icon: "progress", label: t.student.navProgress },
         { href: "/student/settings", icon: "settings", label: t.student.navSettings },
       ]}

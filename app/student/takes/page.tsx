@@ -73,7 +73,7 @@ export default async function StudentTakesPage() {
                       ? t.student.replied
                       : t.student.waitingReply;
                 return (
-                  <tr key={row.id}>
+                  <tr key={row.id} data-replied={Boolean(reply) || undefined}>
                     <td>
                       <Link href={`/student/takes/${row.id}`} className="row-hit">
                         {row.piece.title}

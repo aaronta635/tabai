@@ -1,29 +1,24 @@
 import type { Locale } from "@/lib/site/content";
 
-/**
- * Copy for the editorial homepage (/en and /vi). Navigation, the CTA label and
- * the footer legal links come from `content` in lib/site/content.ts; everything
- * else on the editorial home lives here.
- *
- * VI: DRAFT for Aaron's review (written for Vietnamese teachers and parents of
- * music students). Keep keys in sync between en and vi.
- */
-export type EditorialDemo = {
-  id: "take" | "feedback" | "next";
-  eyebrow: string;
-  /** Heading lines; the second line (if any) is wrapped so it can sit on its own line. */
-  titleLines: string[];
-  copy: string;
-  /** Screen-reader description of the demo video. */
-  description: string;
-  caption: string;
-};
-
+// Homepage copy for /en and /vi. Shared navigation, CTA and legal labels live in content.ts.
 export type EditorialCopy = {
   metaDescription: string;
   nav: { howItWorks: string };
-  hero: { titleLead: string; titleFocus: string; titleTail: string; intro: string };
-  showcase: { label: string; demos: EditorialDemo[] };
+  hero: {
+    headline: string;
+    lead: string;
+    endings: [string, string];
+    intro: string;
+  };
+  showcase: {
+    label: string;
+    demos: {
+      id: "take" | "feedback" | "next";
+      title: string;
+      copy: string;
+      description: string;
+    }[];
+  };
   demo: {
     exampleLabel: string;
     videoLabelSuffix: string;
@@ -31,128 +26,127 @@ export type EditorialCopy = {
     pause: string;
     playbackPaused: string;
     loadError: string;
-    /** Link text in the no-JavaScript fallback, e.g. "Watch Your take. demo". */
     watchPrefix: string;
     watchSuffix: string;
   };
-  belief: { lead: string; signal: string; tail: string };
+  belief: [string, string];
   close: { title: string };
   footer: { explore: string };
 };
 
-const en: EditorialCopy = {
-  metaDescription:
-    "Share a practice take, hear from your teacher, and know what to try next with PARA Music.",
-  nav: { howItWorks: "How it works" },
-  hero: {
-    titleLead: "See the",
-    titleFocus: "progress",
-    titleTail: "between lessons.",
-    intro: "Share a practice take, hear from your teacher, and know what to try next.",
+export const editorialCopy: Record<Locale, EditorialCopy> = {
+  en: {
+    metaDescription:
+      "Share a practice take, hear from your teacher, and know what to try next with PARA Music.",
+    nav: {
+      howItWorks: "How it works",
+    },
+    hero: {
+      headline: "See the progress between lessons.",
+      lead: "See the progress",
+      endings: ["between lessons.", "from one take to the next."],
+      intro:
+        "Send a recording, hear your teacher’s feedback and know what to practise next.",
+    },
+    showcase: {
+      label: "How it works",
+      demos: [
+        {
+          id: "take",
+          title: "Your take.",
+          copy: "Choose a practice recording and get it ready to send.",
+          description:
+            "A student chooses a video for a chord-change study. The selected file appears beside the score, and Send to teacher becomes available.",
+        },
+        {
+          id: "feedback",
+          title: "Your teacher’s note.",
+          copy: "See how your teacher reviews a specific moment and writes a note.",
+          description:
+            "The teacher selects the observation at 0:24 and drafts a note about slowing down the Am-to-C change and keeping the pulse even.",
+        },
+        {
+          id: "next",
+          title: "Your next try.",
+          copy: "Read your teacher’s reply, then return to the piece to practise again.",
+          description:
+            "The student reads feedback on the opening rhythm and the chord change, then returns to the assignment with the score and reference recording.",
+        },
+      ],
+    },
+    demo: {
+      exampleLabel: "App demo · Sample data",
+      videoLabelSuffix: "Example concept demo",
+      play: "Play demo",
+      pause: "Pause demo",
+      playbackPaused: "Playback unavailable. Select Play demo to try again.",
+      loadError: "This demo could not load. Please try again.",
+      watchPrefix: "Watch",
+      watchSuffix: "demo",
+    },
+    belief: ["Feedback is a signal,", "not a verdict."],
+    close: {
+      title: "Hear it. Understand it. Play again.",
+    },
+    footer: {
+      explore: "Explore PARA",
+    },
   },
-  showcase: {
-    label: "How it works",
-    demos: [
-      {
-        id: "take",
-        eyebrow: "01 / Submit",
-        titleLines: ["Your take."],
-        copy: "Send your teacher a recording of the passage you’ve been practising.",
-        description:
-          "The student chooses chord-study-take-01.mp4, sends the recording and sees Submitted. The recording is sent to the teacher.",
-        caption: "chord-study-take-01.mp4 · Submitted",
-      },
-      {
-        id: "feedback",
-        eyebrow: "02 / Feedback",
-        titleLines: ["Your", "teacher’s note."],
-        copy: "See what your teacher heard, right where it happened.",
-        description:
-          "The teacher selects 0:24 in the recording and adds: Keep the pulse steady through the chord change. The comment and recording both show the same timestamp.",
-        caption: "0:24 · Teacher: “Keep the pulse steady through the chord change.”",
-      },
-      {
-        id: "next",
-        eyebrow: "03 / Practise",
-        titleLines: ["Your next try."],
-        copy: "Take one clear practice step into your next recording.",
-        description:
-          "The student sees the teacher’s note at 0:24 and the next steps: Replay the change at 0:24. Practise the change slowly, keeping the pulse. Record the same passage again.",
-        caption: "Next practice: “Practise the change slowly, keeping the pulse.”",
-      },
-    ],
+  vi: {
+    metaDescription:
+      "Gửi bài tập, nhận góp ý từ thầy cô và biết rõ cần tập gì tiếp theo cùng PARA Music.",
+    nav: {
+      howItWorks: "Cách hoạt động",
+    },
+    hero: {
+      headline: "Thấy mình tiến bộ giữa các buổi học.",
+      lead: "Thấy mình tiến bộ",
+      endings: ["giữa các buổi học.", "qua từng bản thu."],
+      intro:
+        "Gửi bản thu, nghe nhận xét của giáo viên và biết nên luyện gì tiếp theo.",
+    },
+    showcase: {
+      label: "Cách hoạt động",
+      demos: [
+        {
+          id: "take",
+          title: "Bản thu của bạn.",
+          copy: "Chọn bản thu luyện tập để chuẩn bị gửi cho giáo viên.",
+          description:
+            "Học viên chọn video bài tập chuyển hợp âm. Tệp đã chọn xuất hiện cạnh bản nhạc và nút gửi cho giáo viên được bật.",
+        },
+        {
+          id: "feedback",
+          title: "Nhận xét của giáo viên.",
+          copy: "Xem cách giáo viên nghe lại một đoạn cụ thể và viết nhận xét.",
+          description:
+            "Giáo viên chọn nhận xét ở giây 0:24 và soạn lời nhắn về cách chuyển từ La thứ sang Đô trưởng chậm hơn, giữ nhịp đều.",
+        },
+        {
+          id: "next",
+          title: "Lần thử tiếp theo.",
+          copy: "Đọc nhận xét của giáo viên rồi quay lại bài để luyện tiếp.",
+          description:
+            "Học viên đọc nhận xét về nhịp ở đoạn mở đầu và chỗ chuyển hợp âm, rồi quay lại bài tập có bản nhạc và video hướng dẫn.",
+        },
+      ],
+    },
+    demo: {
+      exampleLabel: "Minh họa ứng dụng · Dữ liệu mẫu",
+      videoLabelSuffix: "Bản demo minh họa",
+      play: "Phát demo",
+      pause: "Tạm dừng demo",
+      playbackPaused: "Chưa phát được. Hãy chọn Phát bản minh họa để thử lại.",
+      loadError: "Không tải được bản demo này. Vui lòng thử lại.",
+      watchPrefix: "Xem demo",
+      watchSuffix: "",
+    },
+    belief: ["Nhận xét là tín hiệu,", "không phải phán quyết."],
+    close: {
+      title: "Nghe lại. Hiểu rõ. Chơi thêm lần nữa.",
+    },
+    footer: {
+      explore: "Khám phá PARA",
+    },
   },
-  demo: {
-    exampleLabel: "Example · Concept demo",
-    videoLabelSuffix: "Example concept demo",
-    play: "Play demo",
-    pause: "Pause demo",
-    playbackPaused: "Playback paused. Select Play demo to try again.",
-    loadError: "This demo could not load. Please try again.",
-    watchPrefix: "Watch",
-    watchSuffix: "demo",
-  },
-  belief: { lead: "Feedback is a", signal: "signal,", tail: "not a verdict." },
-  close: { title: "Hear it. Understand it. Play again." },
-  footer: { explore: "Explore PARA" },
 };
-
-/** DRAFT: Vietnamese copy for Aaron's review. */
-const vi: EditorialCopy = {
-  metaDescription:
-    "Gửi bài tập, nhận góp ý từ thầy cô và biết rõ cần tập gì tiếp theo cùng PARA Music.",
-  nav: { howItWorks: "Cách hoạt động" },
-  hero: {
-    titleLead: "Thấy rõ",
-    titleFocus: "tiến bộ",
-    titleTail: "giữa các buổi học.",
-    intro: "Gửi bài tập, nghe thầy cô góp ý và biết rõ cần tập gì tiếp theo.",
-  },
-  showcase: {
-    label: "Cách hoạt động",
-    demos: [
-      {
-        id: "take",
-        eyebrow: "01 / Gửi bài",
-        titleLines: ["Bài tập của bạn."],
-        copy: "Gửi cho thầy cô bản thu đoạn nhạc bạn đang luyện.",
-        description:
-          "Học viên chọn tệp chord-study-take-01.mp4, gửi bản thu và thấy trạng thái Đã gửi. Bản thu được chuyển đến giáo viên.",
-        caption: "chord-study-take-01.mp4 · Đã gửi",
-      },
-      {
-        id: "feedback",
-        eyebrow: "02 / Góp ý",
-        titleLines: ["Lời nhắn", "của thầy cô."],
-        copy: "Xem thầy cô nghe thấy gì, ngay tại đúng chỗ đó trong bản thu.",
-        description:
-          "Giáo viên chọn mốc 0:24 trong bản thu và ghi: Giữ nhịp đều khi chuyển hợp âm. Lời nhắn và bản thu cùng hiển thị một mốc thời gian.",
-        caption: "0:24 · Giáo viên: “Giữ nhịp đều khi chuyển hợp âm.”",
-      },
-      {
-        id: "next",
-        eyebrow: "03 / Luyện tập",
-        titleLines: ["Lần tập tiếp theo."],
-        copy: "Mang một bước luyện tập rõ ràng vào lần thu tiếp theo.",
-        description:
-          "Học viên xem lời nhắn của giáo viên ở mốc 0:24 và các bước tiếp theo: Nghe lại đoạn chuyển ở 0:24. Tập chậm đoạn chuyển, giữ nhịp đều. Thu lại đúng đoạn đó.",
-        caption: "Bài tập tiếp theo: “Tập chậm đoạn chuyển hợp âm, giữ nhịp đều.”",
-      },
-    ],
-  },
-  demo: {
-    exampleLabel: "Ví dụ · Bản demo minh họa",
-    videoLabelSuffix: "Bản demo minh họa",
-    play: "Phát demo",
-    pause: "Tạm dừng demo",
-    playbackPaused: "Demo đã tạm dừng. Chọn Phát demo để thử lại.",
-    loadError: "Không tải được bản demo này. Vui lòng thử lại.",
-    watchPrefix: "Xem demo",
-    watchSuffix: "",
-  },
-  belief: { lead: "Góp ý là một", signal: "tín hiệu,", tail: "không phải lời phán xét." },
-  close: { title: "Nghe. Hiểu. Chơi lại." },
-  footer: { explore: "Khám phá PARA" },
-};
-
-export const editorialCopy: Record<Locale, EditorialCopy> = { en, vi };

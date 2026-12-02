@@ -847,6 +847,83 @@ describe("overlayPitchIssues", () => {
     );
     expect(next.issues.filter((issue) => issue.type === "melody_note_missing")).toEqual([]);
   });
+
+  it("does not flag open G3 when the take rings it early vs the tutorial clock", () => {
+    const lick: ScoreJson = {
+      title: "Happy Birthday",
+      key: "C",
+      tempoBpm: 100,
+      timeSignature: "4/4",
+      barCount: 0,
+      sections: [{ name: "Melody", startBar: 1, endBar: 4, chords: [], melodyNotes: [], lyrics: null }],
+      techniqueFocus: [],
+      commonMistakes: [],
+    };
+    const tutorial = [
+      { tStart: 0.5, tEnd: 1.0, midi: 60, name: "C4" },
+      { tStart: 1.2, tEnd: 1.6, midi: 60, name: "C4" },
+      { tStart: 1.8, tEnd: 2.2, midi: 62, name: "D4" },
+      { tStart: 2.4, tEnd: 2.8, midi: 60, name: "C4" },
+      { tStart: 3.0, tEnd: 3.4, midi: 65, name: "F4" },
+      { tStart: 3.6, tEnd: 4.0, midi: 64, name: "E4" },
+      { tStart: 4.8, tEnd: 5.2, midi: 60, name: "C4" },
+      { tStart: 5.4, tEnd: 5.8, midi: 60, name: "C4" },
+      { tStart: 6.0, tEnd: 6.4, midi: 62, name: "D4" },
+      { tStart: 6.6, tEnd: 7.0, midi: 60, name: "C4" },
+      { tStart: 7.2, tEnd: 7.8, midi: 55, name: "G3" },
+      { tStart: 8.0, tEnd: 8.4, midi: 65, name: "F4" },
+    ];
+    const take = [
+      { tStart: 0.2, tEnd: 0.7, midi: 60, name: "C4" },
+      { tStart: 0.9, tEnd: 1.3, midi: 60, name: "C4" },
+      { tStart: 1.5, tEnd: 1.9, midi: 62, name: "D4" },
+      { tStart: 2.1, tEnd: 2.5, midi: 60, name: "C4" },
+      { tStart: 2.7, tEnd: 3.1, midi: 65, name: "F4" },
+      { tStart: 3.3, tEnd: 3.7, midi: 64, name: "E4" },
+      { tStart: 4.5, tEnd: 4.9, midi: 60, name: "C4" },
+      { tStart: 5.1, tEnd: 5.5, midi: 60, name: "C4" },
+      { tStart: 5.7, tEnd: 6.1, midi: 62, name: "D4" },
+      { tStart: 6.3, tEnd: 6.7, midi: 60, name: "C4" },
+      { tStart: 6.9, tEnd: 8.2, midi: 55, name: "G3" },
+      { tStart: 8.05, tEnd: 8.45, midi: 65, name: "F4" },
+    ];
+    const next = overlayPitchIssues(emptyObs, take, lick, [], tutorial);
+    expect(next.issues.filter((issue) => issue.expected?.includes("G3"))).toEqual([]);
+  });
+
+  it("still flags C4 and D4 missing in a wrong-note Happy Birthday window", () => {
+    const lick: ScoreJson = {
+      title: "Happy Birthday",
+      key: "C",
+      tempoBpm: 100,
+      timeSignature: "4/4",
+      barCount: 0,
+      sections: [{ name: "Melody", startBar: 1, endBar: 4, chords: [], melodyNotes: [], lyrics: null }],
+      techniqueFocus: [],
+      commonMistakes: [],
+    };
+    const tutorial = [
+      { tStart: 4.5, tEnd: 4.9, midi: 60, name: "C4" },
+      { tStart: 5.1, tEnd: 5.5, midi: 60, name: "C4" },
+      { tStart: 5.7, tEnd: 6.1, midi: 62, name: "D4" },
+      { tStart: 6.3, tEnd: 6.7, midi: 60, name: "C4" },
+      { tStart: 6.9, tEnd: 7.4, midi: 55, name: "G3" },
+      { tStart: 7.6, tEnd: 8.0, midi: 65, name: "F4" },
+    ];
+    const take = [
+      { tStart: 4.3, tEnd: 4.7, midi: 60, name: "C4" },
+      { tStart: 4.9, tEnd: 5.3, midi: 60, name: "C4" },
+      { tStart: 7.0, tEnd: 7.6, midi: 55, name: "G3" },
+      { tStart: 7.7, tEnd: 8.1, midi: 65, name: "F4" },
+    ];
+    const next = overlayPitchIssues(emptyObs, take, lick, [], tutorial);
+    const missing = next.issues.filter((issue) => issue.type === "melody_note_missing");
+    expect(next.pitchJudge).toBe("ok");
+    expect(missing).toEqual([
+      expect.objectContaining({ expected: expect.stringMatching(/^D4/), observed: "missing", confidence: expect.any(Number) }),
+    ]);
+    expect((missing[0]?.confidence ?? 0) >= 0.75).toBe(true);
+  });
 });
 
 describe("judgePitchTake", () => {

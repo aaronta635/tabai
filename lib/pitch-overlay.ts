@@ -280,6 +280,40 @@ function rankMismatches(rows: LickMismatch[]) {
     .slice(0, 8);
 }
 
+/** True when the reference sequence carries real onsets (tutorial pitch), not score melody placeholders. */
+function sequenceHasTiming(notes: HeardPitchNote[]) {
+  const usable = usableNotes(notes);
+  if (usable.length < 2) return false;
+  const starts = usable.map((note) => note.tStart);
+  return Math.max(...starts) - Math.min(...starts) >= 0.3;
+}
+
+function presenceCenters(
+  want: HeardPitchNote,
+  targetT: number,
+  useReferenceClock: boolean,
+  expected: HeardPitchNote[],
+  heard: HeardPitchNote[],
+) {
+  const centers = [targetT];
+  if (useReferenceClock) {
+    const mapped = mapTutorialTime(want.tStart, expected, heard);
+    if (Math.abs(mapped - targetT) > 0.05) centers.push(mapped);
+  }
+  return centers;
+}
+
+function inPresenceWindow(noteT: number, centers: number[]) {
+  return centers.some((center) => Math.abs(noteT - center) <= PRESENCE_WINDOW);
+}
+
+/** A claimed heard onset can still prove an expected pitch when it rings through that slot. */
+function claimedPitchStillRings(note: HeardPitchNote, want: HeardPitchNote, centers: number[]) {
+  if (pitchDistance(note.midi, want.midi) !== 0) return false;
+  const end = note.tEnd ?? note.tStart + duration(note);
+  return centers.some((center) => note.tStart <= center + 0.05 && end >= center - 0.08);
+}
+
 /** Align the expected sequence, then flag a note only when its pitch is absent nearby. */
 function compareSequence(expected: HeardPitchNote[], heard: HeardPitchNote[]): LickCompare | null {
   if (expected.length < 3 || heard.length === 0) return null;
@@ -310,15 +344,19 @@ function compareSequence(expected: HeardPitchNote[], heard: HeardPitchNote[]): L
     assigned.set(step.expectedIndex, step.heardIndex);
   }
   const claimed = new Set(assigned.values());
+  const useReferenceClock = sequenceHasTiming(expected);
   const mismatches: LickMismatch[] = [];
   let matched = 0;
   for (let i = 0; i < expected.length; i++) {
     const want = expected[i];
     const heardIndex = assigned.get(i);
     const targetT = heardIndex != null ? heard[heardIndex].tStart : gapTime(i, heard, assigned);
+    const centers = presenceCenters(want, targetT, useReferenceClock, expected, heard);
     const window = heard.filter((note, index) => {
-      if (Math.abs(note.tStart - targetT) > PRESENCE_WINDOW) return false;
-      if (claimed.has(index) && index !== heardIndex) return false;
+      if (!inPresenceWindow(note.tStart, centers)) return false;
+      if (claimed.has(index) && index !== heardIndex) {
+        return claimedPitchStillRings(note, want, centers);
+      }
       return true;
     });
     const exact = window.filter((note) => pitchDistance(note.midi, want.midi) === 0);

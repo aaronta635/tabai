@@ -122,7 +122,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
 
   const userAgent = request.headers.get("user-agent");
   try {
-    const failedAt = clampClientFailedAt(body.failedAt);
+    const clientFailedAt = clampClientFailedAt(body.failedAt);
     const row = await recordFailedStudentUpload({
       pieceCode: code,
       teacherId: piece.teacherId,
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
       httpStatus,
       userAgent,
       clientReportId,
-      failedAt,
+      clientFailedAt,
     });
     return NextResponse.json({ id: row.id }, { status: 201 });
   } catch (error) {

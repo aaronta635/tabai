@@ -506,6 +506,7 @@ enum FailedUploadStage {
 model FailedStudentUpload {
   id             String              @id @default(cuid())
   createdAt      DateTime            @default(now())
+  clientFailedAt DateTime?
   clientReportId String?             @unique
   studentId      String?
   teacherId      String?

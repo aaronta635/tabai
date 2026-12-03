@@ -97,6 +97,26 @@ describe("POST /api/l/[code]/upload-failed", () => {
     );
   });
 
+  it("passes client failure time separately from server createdAt", async () => {
+    const failedAt = Date.now() - 60_000;
+    await POST(
+      new NextRequest("https://app.paramuzic.com/api/l/abcd12/upload-failed", {
+        method: "POST",
+        body: JSON.stringify({ stage: "put", reason: "other", failedAt }),
+      }),
+      { params: Promise.resolve({ code: "abcd12" }) },
+    );
+    expect(failed.recordFailedStudentUpload).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientFailedAt: expect.any(Date),
+      }),
+    );
+    const passed = failed.recordFailedStudentUpload.mock.calls.at(-1)![0] as {
+      clientFailedAt?: Date;
+    };
+    expect(passed.clientFailedAt?.getTime()).toBe(failedAt);
+  });
+
   it("rate limits noisy clients", async () => {
     failed.recordFailedStudentUpload.mockRejectedValueOnce(new rateLimit.FailedUploadRateLimited());
     const response = await POST(

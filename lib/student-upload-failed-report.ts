@@ -9,7 +9,6 @@ import {
 } from "@/lib/failed-upload-reason";
 import { baseContentType, type UploadPutErrorKey } from "@/lib/student-video-upload";
 import {
-  dequeueFailedUploadReports,
   enqueueFailedUploadReport,
   listQueuedFailedUploadReports,
   newFailedUploadReportId,
@@ -33,26 +32,40 @@ export type StudentUploadFailReport = {
   failedAt?: number;
 };
 
-let cachedStudentId: string | null | undefined;
+export type StudentSelfLookup =
+  | { ok: true; studentId: string }
+  | { ok: false; reason: "unsigned" | "failed" };
+
+/** Cached only after a successful /api/student/self lookup. */
+let cachedStudentId: string | undefined;
+
+export function resetCachedStudentIdForUploadReports() {
+  cachedStudentId = undefined;
+}
+
+export async function lookupStudentSelfForUploadReports(): Promise<StudentSelfLookup> {
+  if (typeof window === "undefined") return { ok: false, reason: "failed" };
+  try {
+    const response = await fetch("/api/student/self");
+    if (response.status === 401) return { ok: false, reason: "unsigned" };
+    if (!response.ok) return { ok: false, reason: "failed" };
+    const body = (await response.json()) as { id?: string };
+    if (typeof body.id !== "string") return { ok: false, reason: "failed" };
+    return { ok: true, studentId: body.id };
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+}
 
 export async function currentStudentIdForUploadReports(): Promise<string | null> {
   if (cachedStudentId !== undefined) return cachedStudentId;
-  if (typeof window === "undefined") {
-    cachedStudentId = null;
+  const lookup = await lookupStudentSelfForUploadReports();
+  if (!lookup.ok) {
+    if (lookup.reason === "unsigned") cachedStudentId = null;
     return null;
   }
-  try {
-    const response = await fetch("/api/student/self");
-    if (!response.ok) {
-      cachedStudentId = null;
-      return null;
-    }
-    const body = (await response.json()) as { id?: string };
-    cachedStudentId = typeof body.id === "string" ? body.id : null;
-  } catch {
-    cachedStudentId = null;
-  }
-  return cachedStudentId;
+  cachedStudentId = lookup.studentId;
+  return lookup.studentId;
 }
 
 function resolveReason(report: StudentUploadFailReport) {
@@ -150,18 +163,25 @@ export function reportStudentUploadFailed(code: string, report: StudentUploadFai
   void sendOrQueue(code, { ...report, failedAt }, reportId);
 }
 
+function rowMatchesFlushStudent(row: QueuedFailedUploadReport, studentId: string) {
+  if (row.studentId && row.studentId !== studentId) return false;
+  return !row.studentId || row.studentId === studentId;
+}
+
 export async function flushQueuedFailedUploadReports() {
   if (typeof window === "undefined") return;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return;
 
-  const studentId = await currentStudentIdForUploadReports();
+  const lookup = await lookupStudentSelfForUploadReports();
+  if (!lookup.ok) return;
+
+  const studentId = lookup.studentId;
+  cachedStudentId = studentId;
+
   const remaining: QueuedFailedUploadReport[] = [];
   for (const row of listQueuedFailedUploadReports()) {
-    if (studentId && row.studentId && row.studentId !== studentId) {
+    if (!rowMatchesFlushStudent(row, studentId)) {
       remaining.push(row);
-      continue;
-    }
-    if (!row.studentId && studentId) {
       continue;
     }
 
@@ -179,7 +199,9 @@ export async function flushQueuedFailedUploadReports() {
     });
 
     if (result.delivered || result.permanentReject) continue;
-    if (result.retry) remaining.push(row);
+    if (result.retry) {
+      remaining.push({ ...row, studentId: row.studentId ?? studentId });
+    }
   }
   replaceFailedUploadQueue(remaining);
 }

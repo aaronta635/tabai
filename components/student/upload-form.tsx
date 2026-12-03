@@ -176,7 +176,9 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
         if (!register.ok) {
           if (registerJson.error === "phone_taken") {
             setFieldError({ contactHandle: onboarding("phoneTaken") });
-            throw new StudentUploadPathError("uploadNotSent");
+            setError(onboarding("phoneTaken"));
+            setBusy(false);
+            return;
           }
           setFieldError({
             name: registerJson.fields?.name ? t("nameRequired") : undefined,

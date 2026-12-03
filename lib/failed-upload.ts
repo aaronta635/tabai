@@ -30,6 +30,7 @@ export class FailedUploadRateLimited extends Error {
 export function failedUploadAlertPayload(row: {
   id: string;
   createdAt: Date;
+  clientFailedAt?: Date | null;
   studentId: string | null;
   teacherId: string | null;
   classId: string | null;
@@ -46,7 +47,7 @@ export function failedUploadAlertPayload(row: {
   return {
     event: "upload_failed",
     id: row.id,
-    at: row.createdAt.toISOString(),
+    at: (row.clientFailedAt ?? row.createdAt).toISOString(),
     studentId: row.studentId,
     teacherId: row.teacherId,
     classId: row.classId,
@@ -116,7 +117,7 @@ export async function recordFailedStudentUpload(input: {
   httpStatus?: number | null;
   storageCode?: string | null;
   clientReportId?: string | null;
-  failedAt?: Date | null;
+  clientFailedAt?: Date | null;
 }) {
   try {
     await purgeOldFailedUploads();
@@ -148,7 +149,7 @@ export async function recordFailedStudentUpload(input: {
   try {
     const row = await prisma.failedStudentUpload.create({
       data: {
-        ...(input.failedAt ? { createdAt: input.failedAt } : {}),
+        clientFailedAt: input.clientFailedAt ?? null,
         pieceCode: input.pieceCode,
         teacherId: input.teacherId,
         studentId: input.studentId,

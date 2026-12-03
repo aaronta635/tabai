@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FilePicker } from "@/components/file-picker";
 import { TakeRecorder } from "@/components/student/take-recorder";
@@ -8,15 +8,15 @@ import { ParaIcon } from "@/components/ui/para-icon";
 import { API_WAIT_MS, MAX_CLIP_SECONDS, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MEDIA_PUT_WAIT_MS } from "@/lib/constants";
 import { requiredText, submissionNote } from "@/lib/forms";
 import {
-  isNetworkUploadFailure,
+  isFetchTransportFailure,
   readUploadPutError,
   studentUploadErrorMessage,
   studentUploadFailureMessage,
   uploadPutHeaders,
   uploadSignBody,
 } from "@/lib/student-video-upload";
-import { fetchWithServiceWait } from "@/lib/service-wait";
-import { reportStudentUploadFailed } from "@/lib/student-upload-failed-report";
+import { fetchWithServiceWait, isServiceWaitTimeout } from "@/lib/service-wait";
+import { ensureFailedUploadReportFlush, reportStudentUploadFailed } from "@/lib/student-upload-failed-report";
 import type { FailedUploadStage } from "@prisma/client";
 
 type Kind = "take" | "practice" | "overdub";
@@ -98,6 +98,10 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
   const [recorderOpen, setRecorderOpen] = useState(false);
   const [video, setVideo] = useState<File | null>(null);
   const [kind, setKind] = useState<Kind>("take");
+
+  useEffect(() => {
+    ensureFailedUploadReportFlush();
+  }, []);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -277,17 +281,15 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
       }
       setDone(true);
     } catch (err) {
-      if (picked && isNetworkUploadFailure(err)) {
+      if (picked && (isFetchTransportFailure(err) || isServiceWaitTimeout(err))) {
         reportStudentUploadFailed(code, {
           stage: failStage,
           kind,
           file: picked,
-          aborted: true,
+          aborted: isFetchTransportFailure(err),
         });
-        setError(studentUploadFailureMessage(err, null, t));
-      } else {
-        setError(err instanceof Error ? err.message : t("uploadNotSent"));
       }
+      setError(studentUploadFailureMessage(err, null, t));
     } finally {
       if (!leaving) setBusy(false);
     }

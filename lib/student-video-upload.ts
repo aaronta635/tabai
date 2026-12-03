@@ -1,5 +1,8 @@
 /** Client-side video MIME for student takes (no extra copy of the file body). */
 
+import { isFetchTransportFailure } from "@/lib/fetch-transport-error";
+import { isServiceWaitTimeout } from "@/lib/service-wait";
+
 const VIDEO_PREFIXES = new Set(["video/mp4", "video/quicktime", "video/webm", "video/x-m4v"]);
 
 /** Drop codec parameters iOS sometimes adds to Content-Type on the signed PUT. */
@@ -96,26 +99,6 @@ export async function readUploadPutError(res: Response): Promise<UploadPutErrorK
   return uploadPutErrorKey(res.status, body || res.statusText);
 }
 
-export function isNetworkUploadFailure(err: unknown) {
-  if (
-    typeof err === "object" &&
-    err !== null &&
-    "name" in err &&
-    (err as { name?: string }).name === "AbortError"
-  ) {
-    return true;
-  }
-  if (!(err instanceof Error)) return false;
-  const msg = err.message.toLowerCase();
-  return (
-    msg.includes("timed out") ||
-    msg.includes("timeout") ||
-    msg.includes("failed to fetch") ||
-    msg.includes("network") ||
-    msg.includes("aborted")
-  );
-}
-
 export function studentUploadFailureMessage(
   err: unknown,
   putKey: UploadPutErrorKey | null,
@@ -129,7 +112,15 @@ export function studentUploadFailureMessage(
       | "uploadNotSent",
   ) => string,
 ): string {
-  if (isNetworkUploadFailure(err)) return t("uploadNotSent");
   if (putKey) return studentUploadErrorMessage(putKey, t);
+  if (isServiceWaitTimeout(err)) return t("uploadTimeout");
+  if (isFetchTransportFailure(err) || err instanceof TypeError) return t("uploadNotSent");
+  if (err instanceof Error) {
+    const msg = err.message.trim();
+    if (msg === "Load failed" || msg === "Failed to fetch") return t("uploadNotSent");
+    if (msg && msg.length <= 200) return msg;
+  }
   return t("uploadNotSent");
 }
+
+export { isFetchTransportFailure };

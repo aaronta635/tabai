@@ -1,5 +1,7 @@
 import type { FailedUploadReason, FailedUploadStage, SubmissionKind } from "@prisma/client";
 import { deviceFamilyFromUserAgent } from "@/lib/failed-upload-device";
+import { tooManyFailedUploadReports } from "@/lib/failed-upload-limits";
+import { purgeOldFailedUploads } from "@/lib/failed-upload-retention";
 import { prisma } from "@/lib/prisma";
 
 export type FailedUploadAlertPayload = {
@@ -19,6 +21,10 @@ export type FailedUploadAlertPayload = {
   mediaId: string | null;
   httpStatus: number | null;
 };
+
+export class FailedUploadRateLimited extends Error {
+  readonly failedUploadRateLimited = true as const;
+}
 
 export function failedUploadAlertPayload(row: {
   id: string;
@@ -66,27 +72,30 @@ export function alertPayloadHasNoPii(payload: FailedUploadAlertPayload) {
   );
 }
 
-async function postFailedUploadWebhook(payload: FailedUploadAlertPayload) {
+function postFailedUploadWebhook(payload: FailedUploadAlertPayload) {
   const url = process.env.FAILED_UPLOAD_WEBHOOK_URL?.trim();
   if (!url) return;
-  try {
-    await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-  } catch {
-    // Webhook failures must not block the student response path.
-  }
+  void (async () => {
+    try {
+      await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(3_000),
+      });
+    } catch {
+      // Webhook failures must not block the student response path.
+    }
+  })();
 }
 
 export function logFailedUploadAlert(payload: FailedUploadAlertPayload) {
   console.error(JSON.stringify(payload));
 }
 
-export async function emitFailedUploadAlert(payload: FailedUploadAlertPayload) {
+export function emitFailedUploadAlert(payload: FailedUploadAlertPayload) {
   logFailedUploadAlert(payload);
-  await postFailedUploadWebhook(payload);
+  postFailedUploadWebhook(payload);
 }
 
 export async function latestClassIdForStudent(studentId: string) {
@@ -111,8 +120,23 @@ export async function recordFailedStudentUpload(input: {
   userAgent?: string | null;
   mediaId?: string | null;
   httpStatus?: number | null;
-  detail?: string | null;
+  storageCode?: string | null;
+  clientReportId?: string | null;
 }) {
+  await purgeOldFailedUploads();
+
+  const clientReportId = input.clientReportId?.trim() || null;
+  if (clientReportId) {
+    const existing = await prisma.failedStudentUpload.findUnique({
+      where: { clientReportId },
+    });
+    if (existing) return existing;
+  }
+
+  if (input.studentId && (await tooManyFailedUploadReports(input.studentId))) {
+    throw new FailedUploadRateLimited();
+  }
+
   const classId =
     input.classId !== undefined
       ? input.classId
@@ -120,27 +144,42 @@ export async function recordFailedStudentUpload(input: {
         ? await latestClassIdForStudent(input.studentId)
         : null;
   const deviceFamily = deviceFamilyFromUserAgent(input.userAgent);
-  const detail = input.detail?.trim().slice(0, 200) || null;
+  const storageCode = input.storageCode?.trim().slice(0, 40) || null;
 
-  const row = await prisma.failedStudentUpload.create({
-    data: {
-      pieceCode: input.pieceCode,
-      teacherId: input.teacherId,
-      studentId: input.studentId,
-      classId,
-      reason: input.reason,
-      stage: input.stage,
-      kind: input.kind ?? null,
-      fileSizeBytes: input.fileSizeBytes ?? null,
-      contentType: input.contentType?.slice(0, 120) || null,
-      deviceFamily,
-      mediaId: input.mediaId ?? null,
-      httpStatus: input.httpStatus ?? null,
-      detail,
-    },
-  });
+  try {
+    const row = await prisma.failedStudentUpload.create({
+      data: {
+        pieceCode: input.pieceCode,
+        teacherId: input.teacherId,
+        studentId: input.studentId,
+        classId,
+        reason: input.reason,
+        stage: input.stage,
+        kind: input.kind ?? null,
+        fileSizeBytes: input.fileSizeBytes ?? null,
+        contentType: input.contentType?.slice(0, 120) || null,
+        deviceFamily,
+        mediaId: input.mediaId ?? null,
+        httpStatus: input.httpStatus ?? null,
+        storageCode,
+        clientReportId,
+      },
+    });
+    emitFailedUploadAlert(failedUploadAlertPayload(row));
+    return row;
+  } catch (error) {
+    if (clientReportId && error && typeof error === "object" && "code" in error && error.code === "P2002") {
+      const existing = await prisma.failedStudentUpload.findUnique({ where: { clientReportId } });
+      if (existing) return existing;
+    }
+    throw error;
+  }
+}
 
-  const payload = failedUploadAlertPayload(row);
-  await emitFailedUploadAlert(payload);
-  return row;
+export async function deleteFailedUploadsForStudent(studentId: string) {
+  await prisma.failedStudentUpload.deleteMany({ where: { studentId } });
+}
+
+export async function deleteFailedUploadsForTeacher(teacherId: string) {
+  await prisma.failedStudentUpload.deleteMany({ where: { teacherId } });
 }

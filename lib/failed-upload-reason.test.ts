@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  isClientNetworkFailure,
-  reasonFromSignError,
-  reasonFromUploadPutKey,
-} from "@/lib/failed-upload-reason";
+import { reasonFromSignError, reasonFromUploadPutKey } from "@/lib/failed-upload-reason";
 
 describe("failed upload reason mapping", () => {
   it("maps PR #41 upload put keys", () => {
@@ -20,9 +16,4 @@ describe("failed upload reason mapping", () => {
     expect(reasonFromSignError("register first", 401)).toBe("invalid_token");
   });
 
-  it("detects client network failures", () => {
-    expect(isClientNetworkFailure(new Error("fetch failed to fetch"))).toBe(true);
-    expect(isClientNetworkFailure({ name: "AbortError", message: "aborted" })).toBe(true);
-    expect(isClientNetworkFailure(new Error("sign failed"))).toBe(false);
-  });
 });

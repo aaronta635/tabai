@@ -1,3 +1,4 @@
+import { deleteFailedUploadsForStudent, deleteFailedUploadsForTeacher } from "@/lib/failed-upload";
 import { prisma } from "@/lib/prisma";
 import { removeMedia, supabaseAdmin } from "@/lib/storage";
 import { logEvent } from "@/lib/events";
@@ -103,6 +104,7 @@ export async function deleteStudentData(studentId: string) {
   await prisma.job.deleteMany({
     where: { submissionId: { in: student.submissions.map((submission) => submission.id) } },
   });
+  await deleteFailedUploadsForStudent(student.id);
   await prisma.event.deleteMany({ where: { actorId: student.id } });
   await deleteAuthUser(student.authUserId);
   await prisma.student.delete({ where: { id: student.id } });
@@ -149,6 +151,7 @@ export async function deleteTeacherAccount(teacherId: string) {
   }
 
   await prisma.job.deleteMany({ where: { submissionId: { in: submissionIds } } });
+  await deleteFailedUploadsForTeacher(teacherId);
   await prisma.student.updateMany({ where: { teacherId }, data: { teacherId: null } });
   await prisma.event.deleteMany({
     where: { OR: [{ teacherId }, { actorId: teacherId }] },

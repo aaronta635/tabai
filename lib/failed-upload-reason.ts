@@ -49,22 +49,13 @@ export function parseSubmissionKindForFail(value: unknown) {
   return null;
 }
 
-export function isClientNetworkFailure(err: unknown) {
-  if (
-    typeof err === "object" &&
-    err !== null &&
-    "name" in err &&
-    (err as { name?: string }).name === "AbortError"
-  ) {
-    return true;
-  }
-  if (!(err instanceof Error)) return false;
-  const msg = err.message.toLowerCase();
-  return (
-    msg.includes("timed out") ||
-    msg.includes("timeout") ||
-    msg.includes("failed to fetch") ||
-    msg.includes("network") ||
-    msg.includes("aborted")
-  );
+const CLIENT_REPORT_ID = /^[a-zA-Z0-9_-]{8,64}$/;
+
+export function parseClientReportId(value: unknown) {
+  if (value == null) return null;
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (!CLIENT_REPORT_ID.test(trimmed)) return undefined;
+  return trimmed;
 }

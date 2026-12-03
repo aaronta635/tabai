@@ -3,6 +3,7 @@ import { MAX_VIDEO_BYTES } from "@/lib/constants";
 import { studentForPiece } from "@/lib/auth";
 import { shouldAttachTeacher } from "@/lib/demo-piece";
 import { recordFailedStudentUpload } from "@/lib/failed-upload";
+import { tooManySignTooLargeReports } from "@/lib/failed-upload-limits";
 import { prisma } from "@/lib/prisma";
 import { baseContentType, isSupportedStudentVideoMime } from "@/lib/student-video-upload";
 import { createSignedUpload } from "@/lib/storage";
@@ -31,24 +32,42 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
   }
 
   const body = (await request.json()) as { size?: number; contentType?: string; filename?: string };
+  const requested =
+    typeof body.contentType === "string" ? baseContentType(body.contentType) : "";
+
   if (!body.size || body.size > MAX_VIDEO_BYTES) {
+    if (!(await tooManySignTooLargeReports(student.id))) {
+      await recordFailedStudentUpload({
+        pieceCode: code,
+        teacherId: piece.teacherId,
+        studentId: student.id,
+        reason: "too_large",
+        stage: "sign",
+        fileSizeBytes: body.size ?? null,
+        contentType: requested || null,
+        userAgent: request.headers.get("user-agent"),
+        httpStatus: 400,
+        storageCode: "sign_too_large",
+      }).catch(() => undefined);
+    }
+    return NextResponse.json({ error: "file too large" }, { status: 400 });
+  }
+
+  if (requested && !requested.startsWith("video/")) {
     await recordFailedStudentUpload({
       pieceCode: code,
       teacherId: piece.teacherId,
       studentId: student.id,
-      reason: "too_large",
+      reason: "unsupported_type",
       stage: "sign",
-      fileSizeBytes: body.size ?? null,
-      contentType: typeof body.contentType === "string" ? baseContentType(body.contentType) : null,
+      fileSizeBytes: body.size,
+      contentType: requested,
       userAgent: request.headers.get("user-agent"),
       httpStatus: 400,
-      detail: "file too large",
+      storageCode: "sign_non_video",
     }).catch(() => undefined);
-    return NextResponse.json({ error: "file too large" }, { status: 400 });
   }
 
-  const requested =
-    typeof body.contentType === "string" ? baseContentType(body.contentType) : "";
   const contentType =
     requested.startsWith("video/") && isSupportedStudentVideoMime(requested) ? requested : "video/mp4";
 
@@ -89,7 +108,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
       userAgent: request.headers.get("user-agent"),
       mediaId: media.id,
       httpStatus: 500,
-      detail: message.slice(0, 200),
+      storageCode: "sign_storage",
     }).catch(() => undefined);
     return NextResponse.json({ error: message }, { status: 500 });
   }

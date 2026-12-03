@@ -504,23 +504,25 @@ enum FailedUploadStage {
 }
 
 model FailedStudentUpload {
-  id            String              @id @default(cuid())
-  createdAt     DateTime            @default(now())
-  studentId     String?
-  teacherId     String?
-  classId       String?
-  pieceCode     String
-  reason        FailedUploadReason
-  stage         FailedUploadStage
-  kind          SubmissionKind?
-  fileSizeBytes Int?
-  contentType   String?
-  deviceFamily  String?
-  mediaId       String?
-  httpStatus    Int?
-  detail        String?
+  id             String              @id @default(cuid())
+  createdAt      DateTime            @default(now())
+  clientReportId String?             @unique
+  studentId      String?
+  teacherId      String?
+  classId        String?
+  pieceCode      String
+  reason         FailedUploadReason
+  stage          FailedUploadStage
+  kind           SubmissionKind?
+  fileSizeBytes  Int?
+  contentType    String?
+  deviceFamily   String?
+  mediaId        String?
+  httpStatus     Int?
+  storageCode    String?
 
   @@index([createdAt])
   @@index([teacherId, createdAt])
   @@index([pieceCode, createdAt])
+  @@index([studentId, createdAt])
 }

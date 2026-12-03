@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { studentForPiece } from "@/lib/auth";
-import { allowFailedUploadReport } from "@/lib/failed-upload-guard";
+import { failedUploadMediaAllowed } from "@/lib/failed-upload-media";
 import {
+  parseClientReportId,
   parseFailedUploadReason,
   parseFailedUploadStage,
   parseSubmissionKindForFail,
   reasonFromUploadPutKey,
 } from "@/lib/failed-upload-reason";
-import { recordFailedStudentUpload } from "@/lib/failed-upload";
+import { FailedUploadRateLimited, recordFailedStudentUpload } from "@/lib/failed-upload";
 import { prisma } from "@/lib/prisma";
 import type { UploadPutErrorKey } from "@/lib/student-video-upload";
 
 type Body = {
+  reportId?: unknown;
   stage?: unknown;
   reason?: unknown;
   kind?: unknown;
@@ -42,13 +44,13 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
   const { code } = await context.params;
   const piece = await prisma.piece.findUnique({
     where: { code },
-    select: { id: true, teacherId: true, archived: true },
+    select: { id: true, teacherId: true, archived: true, demo: true },
   });
   if (!piece || piece.archived) {
     return NextResponse.json({ error: "piece not found" }, { status: 404 });
   }
 
-  const bound = await studentForPiece(piece.teacherId);
+  const bound = await studentForPiece(piece.teacherId, { demo: piece.demo });
   if (bound.otherClass) {
     return NextResponse.json({ error: "other class" }, { status: 409 });
   }
@@ -62,6 +64,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
     body = (await request.json()) as Body;
   } catch {
     return NextResponse.json({ error: "invalid json" }, { status: 400 });
+  }
+
+  const clientReportId = parseClientReportId(body.reportId);
+  if (clientReportId === undefined) {
+    return NextResponse.json({ error: "invalid report id" }, { status: 400 });
   }
 
   const stage = parseFailedUploadStage(body.stage);
@@ -102,24 +109,36 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
     return NextResponse.json({ error: "invalid kind" }, { status: 400 });
   }
 
-  if (!allowFailedUploadReport(student.id)) {
-    return NextResponse.json({ error: "slow down" }, { status: 429, headers: { "Retry-After": "60" } });
+  const mediaOk = await failedUploadMediaAllowed(mediaId, {
+    studentId: student.id,
+    teacherId: piece.teacherId,
+    pieceId: piece.id,
+  });
+  if (!mediaOk) {
+    return NextResponse.json({ error: "invalid media" }, { status: 400 });
   }
 
   const userAgent = request.headers.get("user-agent");
-  const row = await recordFailedStudentUpload({
-    pieceCode: code,
-    teacherId: piece.teacherId,
-    studentId: student.id,
-    reason,
-    stage,
-    kind: kindRaw,
-    fileSizeBytes,
-    contentType,
-    mediaId,
-    httpStatus,
-    userAgent,
-  });
-
-  return NextResponse.json({ id: row.id }, { status: 201 });
+  try {
+    const row = await recordFailedStudentUpload({
+      pieceCode: code,
+      teacherId: piece.teacherId,
+      studentId: student.id,
+      reason,
+      stage,
+      kind: kindRaw,
+      fileSizeBytes,
+      contentType,
+      mediaId,
+      httpStatus,
+      userAgent,
+      clientReportId,
+    });
+    return NextResponse.json({ id: row.id }, { status: 201 });
+  } catch (error) {
+    if (error instanceof FailedUploadRateLimited) {
+      return NextResponse.json({ error: "slow down" }, { status: 429, headers: { "Retry-After": "60" } });
+    }
+    throw error;
+  }
 }

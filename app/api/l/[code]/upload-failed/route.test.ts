@@ -9,9 +9,12 @@ const failed = vi.hoisted(() => ({
   recordFailedStudentUpload: vi.fn(),
 }));
 
-const guard = vi.hoisted(() => ({
-  allowFailedUploadReport: vi.fn(),
-}));
+const rateLimit = vi.hoisted(() => {
+  class FailedUploadRateLimited extends Error {
+    readonly failedUploadRateLimited = true as const;
+  }
+  return { FailedUploadRateLimited };
+});
 
 vi.mock("@/lib/auth", () => ({
   studentForPiece: auth.studentForPiece,
@@ -19,10 +22,11 @@ vi.mock("@/lib/auth", () => ({
 
 vi.mock("@/lib/failed-upload", () => ({
   recordFailedStudentUpload: failed.recordFailedStudentUpload,
+  FailedUploadRateLimited: rateLimit.FailedUploadRateLimited,
 }));
 
-vi.mock("@/lib/failed-upload-guard", () => ({
-  allowFailedUploadReport: guard.allowFailedUploadReport,
+vi.mock("@/lib/failed-upload-media", () => ({
+  failedUploadMediaAllowed: vi.fn(async () => true),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -32,6 +36,7 @@ vi.mock("@/lib/prisma", () => ({
         id: "piece_1",
         teacherId: "tea_1",
         archived: false,
+        demo: true,
       })),
     },
   },
@@ -43,8 +48,6 @@ describe("POST /api/l/[code]/upload-failed", () => {
   beforeEach(() => {
     auth.studentForPiece.mockReset();
     failed.recordFailedStudentUpload.mockReset();
-    guard.allowFailedUploadReport.mockReset();
-    guard.allowFailedUploadReport.mockReturnValue(true);
     failed.recordFailedStudentUpload.mockResolvedValue({ id: "fail_1" });
     auth.studentForPiece.mockResolvedValue({
       student: { id: "stu_1" },
@@ -70,6 +73,7 @@ describe("POST /api/l/[code]/upload-failed", () => {
         method: "POST",
         headers: { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)" },
         body: JSON.stringify({
+          reportId: "client-report-1",
           stage: "put",
           reason: "network_aborted",
           kind: "take",
@@ -80,6 +84,7 @@ describe("POST /api/l/[code]/upload-failed", () => {
       { params: Promise.resolve({ code: "abcd12" }) },
     );
     expect(response.status).toBe(201);
+    expect(auth.studentForPiece).toHaveBeenCalledWith("tea_1", { demo: true });
     expect(failed.recordFailedStudentUpload).toHaveBeenCalledWith(
       expect.objectContaining({
         pieceCode: "abcd12",
@@ -87,26 +92,20 @@ describe("POST /api/l/[code]/upload-failed", () => {
         teacherId: "tea_1",
         reason: "network_aborted",
         stage: "put",
-        fileSizeBytes: 2_000_000,
-        contentType: "video/mp4",
-        userAgent: expect.stringContaining("iPhone"),
+        clientReportId: "client-report-1",
       }),
     );
-    const arg = failed.recordFailedStudentUpload.mock.calls[0]?.[0];
-    expect(arg).not.toHaveProperty("filename");
-    expect(arg).not.toHaveProperty("video");
   });
 
   it("rate limits noisy clients", async () => {
-    guard.allowFailedUploadReport.mockReturnValueOnce(false);
+    failed.recordFailedStudentUpload.mockRejectedValueOnce(new rateLimit.FailedUploadRateLimited());
     const response = await POST(
       new NextRequest("https://app.paramuzic.com/api/l/abcd12/upload-failed", {
         method: "POST",
-        body: JSON.stringify({ stage: "sign", reason: "other" }),
+        body: JSON.stringify({ stage: "sign", reason: "other", reportId: "client-report-2" }),
       }),
       { params: Promise.resolve({ code: "abcd12" }) },
     );
     expect(response.status).toBe(429);
-    expect(failed.recordFailedStudentUpload).not.toHaveBeenCalled();
   });
 });

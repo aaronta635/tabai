@@ -745,10 +745,6 @@
     "failedUploads": "Lỗi tải lên",
     "failedUploadsTitle": "Tải lên thất bại của học sinh",
     "failedUploadsHelp": "Chỉ hiển thị ID — không có video hay tên học sinh.",
-    "failedUploadsEmpty": "Chưa ghi nhận lỗi tải lên.",
-    "failedUploads": "Lỗi tải lên",
-    "failedUploadsTitle": "Tải lên thất bại của học sinh",
-    "failedUploadsHelp": "Chỉ hiển thị ID — không có video hay tên học sinh.",
     "failedUploadsEmpty": "Chưa ghi nhận lỗi tải lên."
   },
   "report": {

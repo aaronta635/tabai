@@ -36,8 +36,8 @@ export type StudentSelfLookup =
   | { ok: true; studentId: string }
   | { ok: false; reason: "unsigned" | "failed" };
 
-/** Cached only after a successful /api/student/self lookup. */
-let cachedStudentId: string | undefined;
+/** `undefined` = not cached; `null` = cached unsigned; string = cached student id. */
+let cachedStudentId: string | null | undefined;
 
 export function resetCachedStudentIdForUploadReports() {
   cachedStudentId = undefined;

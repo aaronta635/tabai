@@ -25,6 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         voices: t.admin.voices,
         songs: t.admin.demoTitle,
         submissions: t.admin.submissions,
+        failedUploads: t.admin.failedUploads,
         signOut: t.auth.signOut,
         menu: t.teacher.menu,
         close: t.teacher.close,

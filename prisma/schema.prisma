@@ -487,3 +487,40 @@ model OutboundEmail {
 
   @@index([studentId])
 }
+
+enum FailedUploadReason {
+  too_large
+  unsupported_type
+  invalid_token
+  network_aborted
+  storage_error
+  other
+}
+
+enum FailedUploadStage {
+  sign
+  put
+  complete
+}
+
+model FailedStudentUpload {
+  id            String              @id @default(cuid())
+  createdAt     DateTime            @default(now())
+  studentId     String?
+  teacherId     String?
+  classId       String?
+  pieceCode     String
+  reason        FailedUploadReason
+  stage         FailedUploadStage
+  kind          SubmissionKind?
+  fileSizeBytes Int?
+  contentType   String?
+  deviceFamily  String?
+  mediaId       String?
+  httpStatus    Int?
+  detail        String?
+
+  @@index([createdAt])
+  @@index([teacherId, createdAt])
+  @@index([pieceCode, createdAt])
+}

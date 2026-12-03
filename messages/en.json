@@ -164,6 +164,7 @@
     "uploadTooLarge": "This file is too large. Record a shorter clip (max 90 seconds or 60 MB).",
     "uploadTimeout": "Upload timed out. Check your connection and try again, or try a shorter clip.",
     "uploadToken": "Upload link expired. Try uploading again.",
+    "uploadNotSent": "Didn't send. Check your connection and try again.",
     "needFile": "Choose a video first.",
     "nameRequired": "Enter a name.",
     "contactRequired": "Enter a Zalo number or Messenger link.",
@@ -741,7 +742,11 @@
     "submissionsEmpty": "No videos yet.",
     "curation": "Recent letters",
     "letterSent": "Letter sent",
-    "letterWaiting": "Waiting"
+    "letterWaiting": "Waiting",
+    "failedUploads": "Failed uploads",
+    "failedUploadsTitle": "Failed student uploads",
+    "failedUploadsHelp": "IDs only — no video or student names.",
+    "failedUploadsEmpty": "No failed uploads recorded yet."
   },
   "report": {
     "week": "Week",

@@ -7,6 +7,7 @@ type Labels = {
   voices: string;
   songs: string;
   submissions: string;
+  failedUploads: string;
   kicker: string;
   signOut: string;
   menu: string;
@@ -27,6 +28,7 @@ export function AdminAppShell({ labels, children }: { labels: Labels; children: 
         { href: "/admin/voices", icon: "assignment", label: labels.voices },
         { href: "/admin#songs", icon: "progress", label: labels.songs },
         { href: "/admin/submissions", icon: "video", label: labels.submissions },
+        { href: "/admin/failed-uploads", icon: "progress", label: labels.failedUploads },
       ]}
       menuLinks={[]}
       signOutAction={logoutAdmin}

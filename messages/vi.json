@@ -164,6 +164,7 @@
     "uploadTooLarge": "Tệp quá lớn. Thu clip ngắn hơn (tối đa 90 giây hoặc 60 MB).",
     "uploadTimeout": "Tải lên quá lâu. Kiểm tra mạng và thử lại, hoặc thu clip ngắn hơn.",
     "uploadToken": "Liên kết tải lên đã hết hạn. Thử tải lại.",
+    "uploadNotSent": "Chưa gửi được. Kiểm tra mạng và thử lại.",
     "needFile": "Chọn video trước.",
     "nameRequired": "Nhập tên học viên.",
     "contactRequired": "Nhập số Zalo hoặc đường dẫn Messenger.",
@@ -740,7 +741,15 @@
     "submissionsEmpty": "Chưa có video.",
     "curation": "Thư gần đây",
     "letterSent": "Đã gửi lời nhắn",
-    "letterWaiting": "Đang chờ"
+    "letterWaiting": "Đang chờ",
+    "failedUploads": "Lỗi tải lên",
+    "failedUploadsTitle": "Tải lên thất bại của học sinh",
+    "failedUploadsHelp": "Chỉ hiển thị ID — không có video hay tên học sinh.",
+    "failedUploadsEmpty": "Chưa ghi nhận lỗi tải lên.",
+    "failedUploads": "Lỗi tải lên",
+    "failedUploadsTitle": "Tải lên thất bại của học sinh",
+    "failedUploadsHelp": "Chỉ hiển thị ID — không có video hay tên học sinh.",
+    "failedUploadsEmpty": "Chưa ghi nhận lỗi tải lên."
   },
   "report": {
     "week": "Tuần",

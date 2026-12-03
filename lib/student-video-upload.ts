@@ -95,3 +95,41 @@ export async function readUploadPutError(res: Response): Promise<UploadPutErrorK
   const body = (await res.text().catch(() => "")).slice(0, 240);
   return uploadPutErrorKey(res.status, body || res.statusText);
 }
+
+export function isNetworkUploadFailure(err: unknown) {
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "name" in err &&
+    (err as { name?: string }).name === "AbortError"
+  ) {
+    return true;
+  }
+  if (!(err instanceof Error)) return false;
+  const msg = err.message.toLowerCase();
+  return (
+    msg.includes("timed out") ||
+    msg.includes("timeout") ||
+    msg.includes("failed to fetch") ||
+    msg.includes("network") ||
+    msg.includes("aborted")
+  );
+}
+
+export function studentUploadFailureMessage(
+  err: unknown,
+  putKey: UploadPutErrorKey | null,
+  t: (
+    k:
+      | "uploadUnsupported"
+      | "uploadTooLarge"
+      | "uploadTimeout"
+      | "uploadToken"
+      | "uploadFailed"
+      | "uploadNotSent",
+  ) => string,
+): string {
+  if (isNetworkUploadFailure(err)) return t("uploadNotSent");
+  if (putKey) return studentUploadErrorMessage(putKey, t);
+  return t("uploadNotSent");
+}

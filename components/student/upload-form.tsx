@@ -8,12 +8,16 @@ import { ParaIcon } from "@/components/ui/para-icon";
 import { API_WAIT_MS, MAX_CLIP_SECONDS, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MEDIA_PUT_WAIT_MS } from "@/lib/constants";
 import { requiredText, submissionNote } from "@/lib/forms";
 import {
+  isNetworkUploadFailure,
   readUploadPutError,
   studentUploadErrorMessage,
+  studentUploadFailureMessage,
   uploadPutHeaders,
   uploadSignBody,
 } from "@/lib/student-video-upload";
 import { fetchWithServiceWait } from "@/lib/service-wait";
+import { reportStudentUploadFailed } from "@/lib/student-upload-failed-report";
+import type { FailedUploadStage } from "@prisma/client";
 
 type Kind = "take" | "practice" | "overdub";
 type SendPhase = "sign" | "upload" | "save";
@@ -114,6 +118,7 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
     setPhase("sign");
     setBusy(true);
     let leaving = false;
+    let failStage: FailedUploadStage = "sign";
     try {
       try {
         const duration = await mediaDuration(picked);
@@ -185,6 +190,15 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
       );
       const signed = await readJson(sign);
       if (!sign.ok) {
+        if (signed.error !== "file too large") {
+          reportStudentUploadFailed(code, {
+            stage: "sign",
+            kind,
+            file: picked,
+            httpStatus: sign.status,
+            signError: signed.error,
+          });
+        }
         const msg =
           signed.error === "file too large"
             ? t(kind === "overdub" ? "tooBigClip" : "tooBig")
@@ -192,10 +206,18 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
         throw new Error(msg);
       }
       if (typeof signed.signedUrl !== "string" || typeof signed.mediaId !== "string") {
+        reportStudentUploadFailed(code, {
+          stage: "sign",
+          kind,
+          file: picked,
+          httpStatus: sign.status,
+          signError: "sign failed",
+        });
         throw new Error("sign failed");
       }
 
       setPhase("upload");
+      failStage = "put";
       const put = await fetchWithServiceWait(
         signed.signedUrl,
         {
@@ -207,6 +229,14 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
       );
       if (!put.ok) {
         const key = await readUploadPutError(put);
+        reportStudentUploadFailed(code, {
+          stage: "put",
+          kind,
+          file: picked,
+          mediaId: signed.mediaId,
+          httpStatus: put.status,
+          errorKey: key,
+        });
         throw new Error(studentUploadErrorMessage(key, t));
       }
 
@@ -218,6 +248,7 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
       }
 
       setPhase("save");
+      failStage = "complete";
       const complete = await fetchWithServiceWait(
         `/api/l/${code}/complete`,
         {
@@ -229,6 +260,14 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
       );
       const finished = await readJson(complete);
       if (!complete.ok) {
+        reportStudentUploadFailed(code, {
+          stage: "complete",
+          kind,
+          file: picked,
+          mediaId: signed.mediaId,
+          httpStatus: complete.status,
+          signError: finished.error,
+        });
         throw new Error(finished.error === "note too long" ? t("noteTooLong") : (finished.error ?? "complete failed"));
       }
       if (typeof finished.page === "string") {
@@ -238,7 +277,17 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
       }
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "error");
+      if (picked && isNetworkUploadFailure(err)) {
+        reportStudentUploadFailed(code, {
+          stage: failStage,
+          kind,
+          file: picked,
+          aborted: true,
+        });
+        setError(studentUploadFailureMessage(err, null, t));
+      } else {
+        setError(err instanceof Error ? err.message : t("uploadNotSent"));
+      }
     } finally {
       if (!leaving) setBusy(false);
     }

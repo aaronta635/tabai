@@ -14,11 +14,14 @@ import { isOpenAnalyze } from "@/lib/analyze-status";
 import { API_WAIT_MS, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MEDIA_PUT_WAIT_MS, PITCH_CHECK_WAIT_MS } from "@/lib/constants";
 import type { SheetSyncJson } from "@/lib/score-model";
 import {
+  isNetworkUploadFailure,
   readUploadPutError,
   studentUploadErrorMessage,
+  studentUploadFailureMessage,
   uploadPutHeaders,
   uploadSignBody,
 } from "@/lib/student-video-upload";
+import { reportStudentUploadFailed } from "@/lib/student-upload-failed-report";
 import { fetchWithServiceWait } from "@/lib/service-wait";
 import { pitchCheckStillWaiting, pitchCheckTimedOut, type StudentPitchClip } from "@/lib/student-pitch";
 
@@ -69,7 +72,16 @@ async function mediaDuration(file: File) {
 async function submitPractice(
   code: string,
   file: File,
-  t: (key: "uploadUnsupported" | "uploadTooLarge" | "uploadTimeout" | "uploadToken" | "uploadFailed" | "tooBig") => string,
+  t: (
+    key:
+      | "uploadUnsupported"
+      | "uploadTooLarge"
+      | "uploadTimeout"
+      | "uploadToken"
+      | "uploadFailed"
+      | "uploadNotSent"
+      | "tooBig",
+  ) => string,
 ) {
   const sign = await fetchWithServiceWait(
     `/api/l/${code}/upload-url`,
@@ -82,6 +94,13 @@ async function submitPractice(
   );
   const signed = await readJson(sign);
   if (!sign.ok) {
+    reportStudentUploadFailed(code, {
+      stage: "sign",
+      kind: "practice",
+      file,
+      httpStatus: sign.status,
+      signError: signed.error,
+    });
     const msg =
       signed.error === "file too large"
         ? t("tooBig")
@@ -89,6 +108,13 @@ async function submitPractice(
     throw new Error(msg);
   }
   if (typeof signed.signedUrl !== "string" || typeof signed.mediaId !== "string") {
+    reportStudentUploadFailed(code, {
+      stage: "sign",
+      kind: "practice",
+      file,
+      httpStatus: sign.status,
+      signError: "sign failed",
+    });
     throw new Error("sign failed");
   }
   const put = await fetchWithServiceWait(
@@ -102,6 +128,14 @@ async function submitPractice(
   );
   if (!put.ok) {
     const key = await readUploadPutError(put);
+    reportStudentUploadFailed(code, {
+      stage: "put",
+      kind: "practice",
+      file,
+      mediaId: signed.mediaId,
+      httpStatus: put.status,
+      errorKey: key,
+    });
     throw new Error(studentUploadErrorMessage(key, t));
   }
   const complete = await fetchWithServiceWait(
@@ -114,7 +148,17 @@ async function submitPractice(
     API_WAIT_MS,
   );
   const finished = await readJson(complete);
-  if (!complete.ok) throw new Error(finished.error ?? "complete failed");
+  if (!complete.ok) {
+    reportStudentUploadFailed(code, {
+      stage: "complete",
+      kind: "practice",
+      file,
+      mediaId: signed.mediaId,
+      httpStatus: complete.status,
+      signError: finished.error,
+    });
+    throw new Error(finished.error ?? "complete failed");
+  }
   if (typeof finished.submissionId !== "string") throw new Error("complete failed");
   return finished.submissionId;
 }
@@ -323,7 +367,17 @@ export function PracticeSession({
       if (clip) setClips((prev) => [clip, ...prev.filter((row) => row.id !== clip.id)]);
       setRecorderKey((key) => key + 1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("practiceFailed"));
+      if (isNetworkUploadFailure(err)) {
+        reportStudentUploadFailed(code, {
+          stage: phase === "save" ? "complete" : phase === "upload" ? "put" : "sign",
+          kind: "practice",
+          file,
+          aborted: true,
+        });
+        setError(studentUploadFailureMessage(err, null, t));
+      } else {
+        setError(err instanceof Error ? err.message : t("uploadNotSent"));
+      }
     } finally {
       setBusy(false);
     }

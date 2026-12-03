@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { MAX_VIDEO_BYTES } from "@/lib/constants";
 import { studentForPiece } from "@/lib/auth";
 import { shouldAttachTeacher } from "@/lib/demo-piece";
+import { recordFailedStudentUpload } from "@/lib/failed-upload";
 import { prisma } from "@/lib/prisma";
 import { baseContentType, isSupportedStudentVideoMime } from "@/lib/student-video-upload";
 import { createSignedUpload } from "@/lib/storage";
@@ -31,6 +32,18 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
 
   const body = (await request.json()) as { size?: number; contentType?: string; filename?: string };
   if (!body.size || body.size > MAX_VIDEO_BYTES) {
+    await recordFailedStudentUpload({
+      pieceCode: code,
+      teacherId: piece.teacherId,
+      studentId: student.id,
+      reason: "too_large",
+      stage: "sign",
+      fileSizeBytes: body.size ?? null,
+      contentType: typeof body.contentType === "string" ? baseContentType(body.contentType) : null,
+      userAgent: request.headers.get("user-agent"),
+      httpStatus: 400,
+      detail: "file too large",
+    }).catch(() => undefined);
     return NextResponse.json({ error: "file too large" }, { status: 400 });
   }
 
@@ -65,6 +78,19 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
   } catch (error) {
     await prisma.media.delete({ where: { id: media.id } }).catch(() => undefined);
     const message = error instanceof Error ? error.message : "Could not create upload URL";
+    await recordFailedStudentUpload({
+      pieceCode: code,
+      teacherId: piece.teacherId,
+      studentId: student.id,
+      reason: "storage_error",
+      stage: "sign",
+      fileSizeBytes: body.size,
+      contentType: typeof body.contentType === "string" ? baseContentType(body.contentType) : null,
+      userAgent: request.headers.get("user-agent"),
+      mediaId: media.id,
+      httpStatus: 500,
+      detail: message.slice(0, 200),
+    }).catch(() => undefined);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

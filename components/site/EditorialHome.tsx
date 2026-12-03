@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { content, localePath, type Locale } from "@/lib/site/content";
 import { editorialCopy } from "@/lib/site/editorial-copy";
-import { OpeningHoverGlow } from "@/components/site/OpeningHoverGlow";
+import { LiftText } from "@/components/site/LiftText";
+import { EditorialHoverGlow } from "@/components/site/EditorialHoverGlow";
 import { TypingHeadline } from "@/components/site/TypingHeadline";
 import { FeatureShowcase } from "@/components/site/FeatureShowcase";
 import { EditorialCta } from "@/components/site/EditorialHeader";
@@ -14,8 +15,8 @@ export function EditorialHome({ locale = "en" }: { locale?: Locale }) {
   const site = content[locale];
   return (
     <main id="main" className="para-editorial">
+      <EditorialHoverGlow />
       <section className="ed-opening" aria-labelledby="ed-title">
-        <OpeningHoverGlow />
         <div className="ed-wrap ed-opening-content">
           <TypingHeadline
             key={locale}
@@ -24,7 +25,9 @@ export function EditorialHome({ locale = "en" }: { locale?: Locale }) {
             lead={copy.hero.lead}
             endings={copy.hero.endings}
           />
-          <p>{copy.hero.intro}</p>
+          <p>
+            <LiftText text={copy.hero.intro} />
+          </p>
           <EditorialCta locale={locale} />
         </div>
       </section>

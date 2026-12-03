@@ -1,40 +1,68 @@
-/* The opening, showcase and closing share one grid on both locales. */
-html:has(.para-editorial) {
-  scroll-padding-top: 78px;
+/* The paper lights sit behind the text and the opaque demo frame. */
+.para-site .para-editorial {
+  isolation: isolate;
 }
 
 .ed-opening {
+  --ed-story-peek: clamp(40px, 6.5svh, 104px);
   position: relative;
-  isolation: isolate;
   display: grid;
   place-items: center;
-  min-height: clamp(580px, calc(100svh - 130px), 830px);
-  padding-block: 68px 88px;
+  min-block-size: calc(100svh - var(--ed-header-height) - var(--ed-story-peek));
+  padding-block: clamp(50px, 7svh, 112px);
   text-align: center;
 }
 
-.ed-opening-content {
+.para-site .ed-opening-content {
   position: relative;
   z-index: 1;
+  width: min(calc(100% - 2 * var(--ed-wide-gutter)), 96rem);
 }
-.ed-opening-hover {
+
+.ed-lift-word,
+.ed-lift-face {
+  display: inline-block;
+}
+
+@property --ed-story-light {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b49abe;
+}
+
+.ed-opening-hover,
+.ed-pointer-glow {
   display: none;
 }
 @media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .ed-opening-hover {
     display: block;
-    position: absolute;
+    position: fixed;
+    z-index: 0;
     inset: 0;
-    overflow: hidden;
+    overflow: clip;
     pointer-events: none;
   }
-  .ed-opening-glow {
+  .ed-pointer-glow {
+    --ed-paper-highlight: rgb(255 250 244 / 72%);
+    --ed-paper-highlight-edge: rgb(255 249 244 / 28%);
+    --ed-paper-shadow: rgb(104 43 35 / 22%);
+    --ed-paper-shadow-edge: rgb(149 66 54 / 11%);
+    --ed-paper-grain: 0.38;
+    --ed-paper-grain-blend: multiply;
+    --ed-ripple-light: rgb(255 249 244 / 46%);
+    --ed-ripple-tint: rgb(255 143 118 / 24%);
+    display: block;
     position: absolute;
     top: 0;
     left: 0;
-    width: clamp(340px, 42vw, 620px);
+    width: clamp(340px, 55svh, 820px);
     aspect-ratio: 1;
     border-radius: 50%;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .ed-opening-glow {
     background: radial-gradient(
       circle closest-side,
       rgb(255 99 71 / 55%),
@@ -42,21 +70,110 @@ html:has(.para-editorial) {
       rgb(255 153 123 / 14%) 65%,
       transparent 100%
     );
+  }
+  .ed-story-glow {
+    --ed-story-light: #b49abe;
+    --ed-paper-highlight: color-mix(
+      in srgb,
+      var(--ed-story-light) 32%,
+      transparent
+    );
+    --ed-paper-highlight-edge: color-mix(
+      in srgb,
+      var(--ed-story-light) 13%,
+      transparent
+    );
+    --ed-paper-shadow: rgb(5 3 2 / 35%);
+    --ed-paper-shadow-edge: rgb(5 3 2 / 16%);
+    --ed-paper-grain: 0.27;
+    --ed-paper-grain-blend: soft-light;
+    --ed-ripple-light: color-mix(in srgb, var(--ed-story-light) 42%, transparent);
+    --ed-ripple-tint: color-mix(in srgb, var(--ed-story-light) 22%, transparent);
+    background: radial-gradient(
+      circle closest-side,
+      color-mix(in srgb, var(--ed-story-light) 32%, transparent),
+      color-mix(in srgb, var(--ed-story-light) 18%, transparent) 37%,
+      color-mix(in srgb, var(--ed-story-light) 5%, transparent) 68%,
+      transparent 100%
+    );
+    transition: --ed-story-light 460ms ease-in-out;
+  }
+  .ed-story-glow[data-palette="feedback"] {
+    --ed-story-light: #cd8fa4;
+  }
+  .ed-story-glow[data-palette="next"] {
+    --ed-story-light: #e5ae89;
+  }
+
+  .ed-glow-ripple {
+    position: absolute;
+    inset: 5%;
+    background:
+      radial-gradient(
+        ellipse 52% 44% at 49% 50%,
+        transparent 45%,
+        var(--ed-ripple-light) 61%,
+        transparent 94%
+      ),
+      radial-gradient(
+        ellipse 54% 46% at 56% 56%,
+        var(--ed-ripple-tint),
+        transparent 75%
+      );
+    mask-image: radial-gradient(
+      ellipse closest-side,
+      #000 44%,
+      transparent 100%
+    );
     opacity: 0;
-    transition: opacity 200ms ease-out;
     will-change: transform, opacity;
   }
-  .ed-opening-glow[data-active] {
-    opacity: 1;
+  /* Offset the highlight and shadow to suggest a raised paper surface. */
+  .ed-pointer-glow::before {
+    content: "";
+    position: absolute;
+    inset: 8%;
+    background:
+      radial-gradient(
+        ellipse 40% 32% at 42% 39%,
+        var(--ed-paper-highlight),
+        var(--ed-paper-highlight-edge) 48%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 41% 32% at 57% 63%,
+        var(--ed-paper-shadow),
+        var(--ed-paper-shadow-edge) 54%,
+        transparent 100%
+      );
+    opacity: 0;
+    transform: translateY(5px) scale(0.94);
+    transition:
+      opacity 430ms ease-out,
+      transform 460ms cubic-bezier(0.2, 0.7, 0.3, 1);
   }
-  .ed-opening-glow::after {
+  .ed-pointer-glow[data-lifting]::before {
+    opacity: 0.88;
+    transform: translateY(-2px) scale(1);
+    transition-duration: 210ms, 240ms;
+  }
+  .ed-lift-face {
+    transform: translateY(calc(-0.09em * var(--ed-word-lift, 0)))
+      scale(
+        calc(1 + 0.035 * var(--ed-word-lift, 0)),
+        calc(1 + 0.075 * var(--ed-word-lift, 0))
+      );
+    transform-origin: center 72%;
+    transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  .ed-pointer-glow::after {
     content: "";
     position: absolute;
     inset: 0;
     background: url("/brand/para/glass/para-film-grain-256.png") repeat;
     background-size: 210px;
-    mix-blend-mode: multiply;
-    opacity: 0.38;
+    mix-blend-mode: var(--ed-paper-grain-blend);
+    opacity: var(--ed-paper-grain);
     mask-image: radial-gradient(
       circle closest-side,
       #000 9%,
@@ -65,6 +182,32 @@ html:has(.para-editorial) {
     );
   }
 }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .para-editorial:has(.ed-opening .ed-button:hover) .ed-opening-glow::before {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.06);
+    transition-duration: 210ms, 240ms;
+  }
+
+  .para-site .ed-opening .ed-button {
+    transition:
+      background 150ms,
+      border-color 150ms,
+      translate 190ms ease-out,
+      box-shadow 190ms ease-out;
+  }
+  .para-site .ed-opening .ed-button:hover {
+    translate: 0 -3px;
+    box-shadow: 0 8px 18px -8px rgb(76 29 20 / 50%);
+  }
+  .para-site .ed-opening .ed-button:active {
+    translate: 0 0;
+    box-shadow: 0 2px 7px -4px rgb(76 29 20 / 35%);
+    transition-duration: 90ms;
+  }
+}
+
 .ed-headline-control {
   position: absolute;
   inset-block-start: calc(100% + 12px);
@@ -80,9 +223,8 @@ html:has(.para-editorial) {
   white-space: nowrap;
 }
 .para-site .para-editorial .ed-opening h1 {
-  max-width: 1160px;
   margin: 0 auto;
-  font-size: clamp(3rem, 5.75vw, 5.7rem);
+  font-size: clamp(3rem, min(5.75vw, 10svh), 8rem);
   font-weight: 600;
   line-height: 1.04;
   letter-spacing: -0.065em;
@@ -137,9 +279,10 @@ html[lang="vi"] .para-site .para-editorial .ed-opening h1 {
 }
 .para-site .para-editorial .ed-opening p {
   color: #403c3d;
-  max-width: 45ch;
+  max-width: 46ch;
+  text-wrap: balance;
   margin: 22px auto 27px;
-  font-size: clamp(1rem, 1.4vw, 1.18rem);
+  font-size: clamp(1rem, min(1.4vw, 2.1svh), 1.35rem);
 }
 .ed-story {
   --story-panel: #111;
@@ -148,6 +291,8 @@ html[lang="vi"] .para-site .para-editorial .ed-opening h1 {
   --story-muted: #bbb9b8;
   --story-rule: #494646;
   --story-accent: #ff775f;
+  position: relative;
+  z-index: 1;
   color-scheme: dark;
   width: min(calc(100% - 80px), 1240px);
   margin-inline: auto;
@@ -156,10 +301,20 @@ html[lang="vi"] .para-site .para-editorial .ed-opening h1 {
 
 .ed-story-stage {
   position: relative;
+  isolation: isolate;
   border-radius: 30px;
-  background: var(--story-panel);
   color: var(--story-ink);
   padding: clamp(28px, 3.5vw, 50px);
+}
+
+.ed-story-surface {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+  background: var(--story-panel);
+  pointer-events: none;
 }
 
 .ed-story-chapter {
@@ -287,7 +442,7 @@ html[lang="vi"] .para-site .para-editorial .ed-chapter-copy h2 {
 @media (min-width: 960px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
   .ed-story:has(.ed-story-track[data-pinned]) {
     width: 100%;
-    scroll-margin-top: -78px;
+    scroll-margin-top: calc(-1 * var(--ed-anchor-offset));
   }
   .ed-story-track[data-pinned] {
     --pin-top: 0px;
@@ -319,23 +474,25 @@ html[lang="vi"] .para-site .para-editorial .ed-chapter-copy h2 {
   .ed-story-track[data-pinned] .ed-story-stage {
     position: sticky;
     top: var(--pin-top);
-    --stage-gutter: max(60px, calc((100% - 1152px) / 2));
-    --frame-inset: max(40px, calc((100% - 1240px) / 2));
+    --frame-width: clamp(1240px, min(62vw, 160svh), 1800px);
+    --frame-inset: max(
+      var(--ed-wide-gutter),
+      calc((100% - var(--frame-width)) / 2)
+    );
+    --stage-gutter: calc(var(--frame-inset) + clamp(20px, 3vw, 52px));
+    --stage-top: calc(var(--ed-header-height) + 19px);
+    --stage-bottom: 42px;
+    --media-height: calc(
+      100svh - var(--stage-top) - var(--stage-bottom) - 36px
+    );
     box-sizing: border-box;
     min-height: 100svh;
     display: grid;
     align-items: center;
     border-radius: 0;
-    background: transparent;
-    padding: 88px var(--stage-gutter) 42px;
-    isolation: isolate;
+    padding: var(--stage-top) var(--stage-gutter) var(--stage-bottom);
   }
-  [data-pinned] .ed-story-stage::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    background: var(--story-panel);
+  [data-pinned] .ed-story-surface {
     clip-path: inset(
       0 calc((1 - var(--ed-expand, 0)) * var(--frame-inset)) round
         calc((1 - var(--ed-expand, 0)) * 30px)
@@ -385,11 +542,9 @@ html[lang="vi"] .para-site .para-editorial .ed-chapter-copy h2 {
   [data-pinned] [data-active="true"] .ed-demo {
     opacity: 1;
   }
-  [data-pinned] .ed-demo-viewport {
-    width: min(100%, calc(4 / 3 * (100svh - 175px)));
-  }
+  [data-pinned] .ed-demo-viewport,
   [data-pinned] .ed-demo figcaption {
-    width: min(100%, calc(4 / 3 * (100svh - 175px)));
+    width: min(100%, calc(4 / 3 * var(--media-height)));
   }
   .ed-stage-controls {
     position: absolute;

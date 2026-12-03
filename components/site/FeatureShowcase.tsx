@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LiftText } from "@/components/site/LiftText";
 import { editorialCopy } from "@/lib/site/editorial-copy";
 import type { Locale } from "@/lib/site/content";
 
@@ -62,12 +63,14 @@ export function FeatureShowcase({ locale }: { locale: Locale }) {
       );
       const eased = progress * progress * (3 - 2 * progress);
       panel.style.setProperty("--ed-expand", eased.toFixed(4));
+      const panelHeight = panel.offsetHeight;
+      // Fragment navigation can land within a CSS pixel of the rail boundary.
       panel.toggleAttribute(
         "data-fullscreen",
-        railTop <= 0 && railBottom >= panel.offsetHeight,
+        railTop <= 1 && railBottom >= panelHeight - 1,
       );
       const top = parseFloat(getComputedStyle(panel).top);
-      const travel = rail.offsetHeight - panel.offsetHeight;
+      const travel = rail.offsetHeight - panelHeight;
       if (travel > 0) {
         const index = Math.floor(((top - railTop) / travel) * demos.length);
         setActive(Math.max(0, Math.min(demos.length - 1, index)));
@@ -212,6 +215,11 @@ export function FeatureShowcase({ locale }: { locale: Locale }) {
         data-pinned={pinned || undefined}
       >
         <div ref={stage} className="ed-story-stage">
+          <div className="ed-story-surface" aria-hidden="true">
+            <div className="ed-pointer-glow ed-story-glow">
+              <span className="ed-glow-ripple" />
+            </div>
+          </div>
           <div className="ed-story-deck">
             {demos.map((demo, index) => {
               const hidden = pinned && index !== active;
@@ -229,8 +237,12 @@ export function FeatureShowcase({ locale }: { locale: Locale }) {
                     <p className="ed-chapter-number">
                       0{index + 1} <span>/ 0{demos.length}</span>
                     </p>
-                    <h2 id={`chapter-${demo.id}`}>{demo.title}</h2>
-                    <p className="ed-chapter-summary">{demo.copy}</p>
+                    <h2 id={`chapter-${demo.id}`}>
+                      <LiftText text={demo.title} />
+                    </h2>
+                    <p className="ed-chapter-summary">
+                      <LiftText text={demo.copy} />
+                    </p>
                   </div>
                   <figure className="ed-demo">
                     <div className="ed-demo-viewport">

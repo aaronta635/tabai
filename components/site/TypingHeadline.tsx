@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LiftText, LiftWord, liftTextParts } from "@/components/site/LiftText";
 
 type Frame = {
   phrase: number;
@@ -25,11 +26,18 @@ export function TypingHeadline({
       typeof Intl.Segmenter === "function"
         ? new Intl.Segmenter(locale, { granularity: "grapheme" })
         : null;
-    return endings.map((text) =>
-      segmenter
-        ? Array.from(segmenter.segment(text), ({ segment }) => segment)
-        : Array.from(text.normalize("NFC")),
-    );
+    return endings.map((text) => {
+      let offset = 0;
+      const parts = liftTextParts(text).map((part) => {
+        const letters = segmenter
+          ? Array.from(segmenter.segment(part), ({ segment }) => segment)
+          : Array.from(part.normalize("NFC"));
+        const start = offset;
+        offset += letters.length;
+        return { part, letters, start };
+      });
+      return { parts, letters: parts.flatMap(({ letters }) => letters) };
+    });
   }, [endings, locale]);
   const heading = useRef<HTMLHeadingElement>(null);
   const [frame, setFrame] = useState(initialFrame);
@@ -52,8 +60,8 @@ export function TypingHeadline({
       [0, 1],
       [1, 0],
     ]) {
-      const first = phrases[from];
-      const next = phrases[to];
+      const first = phrases[from].letters;
+      const next = phrases[to].letters;
       for (let count = first.length - 1; count >= 0; count--) {
         sequence.push({
           delay: count === first.length - 1 ? 1600 : 28,
@@ -115,9 +123,11 @@ export function TypingHeadline({
       <h1 id="ed-title" ref={heading}>
         <span className="sr-only">{headline}</span>
         <span className="ed-title-variants" aria-hidden="true">
-          <span>{lead}</span>
+          <span>
+            <LiftText text={lead} />
+          </span>
           <span className="ed-title-endings">
-            {phrases.map((letters, phrase) => {
+            {phrases.map(({ letters, parts }, phrase) => {
               const active = frame.phrase === phrase;
               const count = Math.min(frame.count, letters.length);
               return (
@@ -132,16 +142,28 @@ export function TypingHeadline({
                     className="ed-title-glyph"
                     data-cursor={(active && count === 0) || undefined}
                   />
-                  {letters.map((letter, index) => (
-                    <span
-                      key={index}
-                      className="ed-title-glyph"
-                      data-untyped={!active || index >= count || undefined}
-                      data-cursor={(active && index === count - 1) || undefined}
-                    >
-                      {letter}
-                    </span>
-                  ))}
+                  {parts.map(({ part, letters: glyphs, start }) => {
+                    const characters = glyphs.map((letter, index) => {
+                      const position = start + index;
+                      return (
+                        <span
+                          key={position}
+                          className="ed-title-glyph"
+                          data-untyped={!active || position >= count || undefined}
+                          data-cursor={
+                            (active && position === count - 1) || undefined
+                          }
+                        >
+                          {letter}
+                        </span>
+                      );
+                    });
+                    return part.trim() ? (
+                      <LiftWord key={start} hidden={!active || start >= count}>
+                        {characters}
+                      </LiftWord>
+                    ) : characters;
+                  })}
                 </span>
               );
             })}

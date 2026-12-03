@@ -21,6 +21,13 @@ export function isFetchTransportFailure(err: unknown) {
     if (msg === "Load failed") return true;
     if (msg === "Failed to fetch") return true;
     if (msg === "NetworkError when attempting to fetch resource.") return true;
+    if (msg === "The network connection was lost.") return true;
+  }
+  if (err instanceof Error) {
+    const lower = err.message.toLowerCase();
+    if (lower.includes("network connection was lost")) return true;
+    if (lower.includes("nsurlerror") && lower.includes("cancel")) return true;
+    if (lower.includes("request was cancelled") || lower.includes("request was canceled")) return true;
   }
   return false;
 }

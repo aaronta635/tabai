@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { studentForPiece } from "@/lib/auth";
 import { failedUploadMediaAllowed } from "@/lib/failed-upload-media";
 import {
+  clampClientFailedAt,
   parseClientReportId,
   parseFailedUploadReason,
   parseFailedUploadStage,
@@ -22,6 +23,7 @@ type Body = {
   mediaId?: unknown;
   httpStatus?: unknown;
   errorKey?: unknown;
+  failedAt?: unknown;
 };
 
 const PUT_KEYS = new Set<UploadPutErrorKey>(["unsupported", "tooLarge", "timeout", "token", "generic"]);
@@ -120,6 +122,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
 
   const userAgent = request.headers.get("user-agent");
   try {
+    const failedAt = clampClientFailedAt(body.failedAt);
     const row = await recordFailedStudentUpload({
       pieceCode: code,
       teacherId: piece.teacherId,
@@ -133,6 +136,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ co
       httpStatus,
       userAgent,
       clientReportId,
+      failedAt,
     });
     return NextResponse.json({ id: row.id }, { status: 201 });
   } catch (error) {

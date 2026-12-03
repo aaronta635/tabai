@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FAILED_UPLOAD_CLIENT_MAX_AGE_MS } from "@/lib/failed-upload-reason";
 import {
-  dequeueFailedUploadReports,
   enqueueFailedUploadReport,
   FAILED_UPLOAD_QUEUE_KEY,
   listQueuedFailedUploadReports,
+  pruneFailedUploadQueue,
 } from "@/lib/student-upload-failed-queue";
 
 describe("failed upload offline queue", () => {
@@ -15,27 +16,41 @@ describe("failed upload offline queue", () => {
         store.set(key, value);
       },
     });
-    vi.stubGlobal("crypto", { randomUUID: () => "11111111-1111-1111-1111-111111111111" });
   });
 
-  it("dedupes by report id and flushes dequeue", () => {
+  it("dedupes by report id", () => {
+    const now = Date.now();
     enqueueFailedUploadReport({
       reportId: "r1",
+      studentId: "stu_1",
       pieceCode: "abcd12",
       stage: "put",
       reason: "network_aborted",
-      at: Date.now(),
+      at: now,
     });
     enqueueFailedUploadReport({
       reportId: "r1",
+      studentId: "stu_1",
       pieceCode: "abcd12",
       stage: "put",
       reason: "network_aborted",
-      at: Date.now(),
+      at: now,
     });
     expect(listQueuedFailedUploadReports()).toHaveLength(1);
-    dequeueFailedUploadReports(["r1"]);
+  });
+
+  it("drops entries older than seven days", () => {
+    const now = Date.now();
+    const stale = now - FAILED_UPLOAD_CLIENT_MAX_AGE_MS - 60_000;
+    enqueueFailedUploadReport({
+      reportId: "old",
+      studentId: "stu_1",
+      pieceCode: "abcd12",
+      stage: "put",
+      reason: "network_aborted",
+      at: stale,
+    });
     expect(listQueuedFailedUploadReports()).toHaveLength(0);
-    expect(localStorage.getItem(FAILED_UPLOAD_QUEUE_KEY)).toBe("[]");
+    expect(pruneFailedUploadQueue(JSON.parse(localStorage.getItem(FAILED_UPLOAD_QUEUE_KEY) ?? "[]"))).toHaveLength(0);
   });
 });

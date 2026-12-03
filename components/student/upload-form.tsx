@@ -10,13 +10,18 @@ import { requiredText, submissionNote } from "@/lib/forms";
 import {
   isFetchTransportFailure,
   readUploadPutError,
-  studentUploadErrorMessage,
   studentUploadFailureMessage,
   uploadPutHeaders,
   uploadSignBody,
 } from "@/lib/student-video-upload";
 import { fetchWithServiceWait, isServiceWaitTimeout } from "@/lib/service-wait";
 import { ensureFailedUploadReportFlush, reportStudentUploadFailed } from "@/lib/student-upload-failed-report";
+import {
+  completeStepFacingKey,
+  facingFromUploadPutKey,
+  signStepFacingKey,
+  StudentUploadPathError,
+} from "@/lib/student-upload-path-error";
 import type { FailedUploadStage } from "@prisma/client";
 
 type Kind = "take" | "practice" | "overdub";
@@ -46,6 +51,7 @@ type JsonBag = {
   mediaId?: string;
   contentType?: string;
   page?: string;
+  studentId?: string;
 };
 
 async function readJson(res: Response): Promise<JsonBag> {
@@ -123,6 +129,7 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
     setBusy(true);
     let leaving = false;
     let failStage: FailedUploadStage = "sign";
+    let uploadReportStudentId: string | undefined;
     try {
       try {
         const duration = await mediaDuration(picked);
@@ -169,18 +176,17 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
         if (!register.ok) {
           if (registerJson.error === "phone_taken") {
             setFieldError({ contactHandle: onboarding("phoneTaken") });
-            throw new Error(onboarding("phoneTaken"));
+            throw new StudentUploadPathError("uploadNotSent");
           }
           setFieldError({
             name: registerJson.fields?.name ? t("nameRequired") : undefined,
             contactHandle: registerJson.fields?.contactHandle ? t("contactRequired") : undefined,
           });
-          throw new Error(
-            [registerJson.fields?.name ? t("nameRequired") : null, registerJson.fields?.contactHandle ? t("contactRequired") : null]
-              .filter(Boolean)
-              .join(" ") || registerJson.error || "register failed",
-          );
+          if (registerJson.fields?.name) throw new StudentUploadPathError("nameRequired");
+          if (registerJson.fields?.contactHandle) throw new StudentUploadPathError("contactRequired");
+          throw new StudentUploadPathError("uploadNotSent");
         }
+        if (typeof registerJson.studentId === "string") uploadReportStudentId = registerJson.studentId;
       }
 
       const sign = await fetchWithServiceWait(
@@ -201,13 +207,10 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
             file: picked,
             httpStatus: sign.status,
             signError: signed.error,
+            studentId: uploadReportStudentId,
           });
         }
-        const msg =
-          signed.error === "file too large"
-            ? t(kind === "overdub" ? "tooBigClip" : "tooBig")
-            : (signed.error ?? "sign failed");
-        throw new Error(msg);
+        throw new StudentUploadPathError(signStepFacingKey(signed.error, kind));
       }
       if (typeof signed.signedUrl !== "string" || typeof signed.mediaId !== "string") {
         reportStudentUploadFailed(code, {
@@ -216,8 +219,9 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
           file: picked,
           httpStatus: sign.status,
           signError: "sign failed",
+          studentId: uploadReportStudentId,
         });
-        throw new Error("sign failed");
+        throw new StudentUploadPathError("uploadNotSent");
       }
 
       setPhase("upload");
@@ -240,8 +244,9 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
           mediaId: signed.mediaId,
           httpStatus: put.status,
           errorKey: key,
+          studentId: uploadReportStudentId,
         });
-        throw new Error(studentUploadErrorMessage(key, t));
+        throw new StudentUploadPathError(facingFromUploadPutKey(key));
       }
 
       const note = submissionNote(String(data.get("note") ?? ""));
@@ -271,8 +276,9 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
           mediaId: signed.mediaId,
           httpStatus: complete.status,
           signError: finished.error,
+          studentId: uploadReportStudentId,
         });
-        throw new Error(finished.error === "note too long" ? t("noteTooLong") : (finished.error ?? "complete failed"));
+        throw new StudentUploadPathError(completeStepFacingKey(finished.error));
       }
       if (typeof finished.page === "string") {
         leaving = true;
@@ -287,6 +293,8 @@ export function StudentUpload({ code, needsProfile, clipUrl, desk, variant }: Pr
           kind,
           file: picked,
           aborted: isFetchTransportFailure(err),
+          serviceWaitTimeout: isServiceWaitTimeout(err),
+          studentId: uploadReportStudentId,
         });
       }
       setError(studentUploadFailureMessage(err, null, t));

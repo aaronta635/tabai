@@ -1,9 +1,11 @@
 import type { FailedUploadStage } from "@prisma/client";
 import {
+  isPermanentFailedUploadReject,
   parseFailedUploadReason,
   parseSubmissionKindForFail,
   reasonFromSignError,
   reasonFromUploadPutKey,
+  shouldRetryFailedUploadReport,
 } from "@/lib/failed-upload-reason";
 import { baseContentType, type UploadPutErrorKey } from "@/lib/student-video-upload";
 import {
@@ -11,6 +13,7 @@ import {
   enqueueFailedUploadReport,
   listQueuedFailedUploadReports,
   newFailedUploadReportId,
+  replaceFailedUploadQueue,
   type QueuedFailedUploadReport,
 } from "@/lib/student-upload-failed-queue";
 
@@ -24,11 +27,36 @@ export type StudentUploadFailReport = {
   signError?: string;
   reason?: string;
   aborted?: boolean;
+  serviceWaitTimeout?: boolean;
   reportId?: string;
+  studentId?: string | null;
+  failedAt?: number;
 };
 
+let cachedStudentId: string | null | undefined;
+
+export async function currentStudentIdForUploadReports(): Promise<string | null> {
+  if (cachedStudentId !== undefined) return cachedStudentId;
+  if (typeof window === "undefined") {
+    cachedStudentId = null;
+    return null;
+  }
+  try {
+    const response = await fetch("/api/student/self");
+    if (!response.ok) {
+      cachedStudentId = null;
+      return null;
+    }
+    const body = (await response.json()) as { id?: string };
+    cachedStudentId = typeof body.id === "string" ? body.id : null;
+  } catch {
+    cachedStudentId = null;
+  }
+  return cachedStudentId;
+}
+
 function resolveReason(report: StudentUploadFailReport) {
-  if (report.aborted) return "network_aborted";
+  if (report.aborted || report.serviceWaitTimeout) return "network_aborted";
   const explicit = parseFailedUploadReason(report.reason);
   if (explicit) return explicit;
   if (report.errorKey) return reasonFromUploadPutKey(report.errorKey);
@@ -38,10 +66,11 @@ function resolveReason(report: StudentUploadFailReport) {
   return "other";
 }
 
-function buildPayload(code: string, report: StudentUploadFailReport, reportId: string) {
+function buildPayload(code: string, report: StudentUploadFailReport, reportId: string, failedAt: number) {
   const kind = report.kind ? parseSubmissionKindForFail(report.kind) : null;
   return {
     reportId,
+    failedAt,
     stage: report.stage,
     kind: kind ?? undefined,
     fileSizeBytes: report.file?.size,
@@ -54,19 +83,43 @@ function buildPayload(code: string, report: StudentUploadFailReport, reportId: s
   };
 }
 
-async function postReport(code: string, body: Record<string, unknown>) {
-  const response = await fetch(`/api/l/${code}/upload-failed`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  return response.ok || response.status === 201;
+type PostResult = { delivered: boolean; permanentReject: boolean; retry: boolean };
+
+async function postReport(code: string, body: Record<string, unknown>): Promise<PostResult> {
+  try {
+    const response = await fetch(`/api/l/${code}/upload-failed`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (response.ok || response.status === 201) {
+      return { delivered: true, permanentReject: false, retry: false };
+    }
+    if (isPermanentFailedUploadReject(response.status)) {
+      return { delivered: false, permanentReject: true, retry: false };
+    }
+    return {
+      delivered: false,
+      permanentReject: false,
+      retry: shouldRetryFailedUploadReport(response.status),
+    };
+  } catch {
+    return { delivered: false, permanentReject: false, retry: true };
+  }
+}
+
+async function resolveStudentId(report: StudentUploadFailReport) {
+  if (report.studentId) return report.studentId;
+  return currentStudentIdForUploadReports();
 }
 
 async function sendOrQueue(code: string, report: StudentUploadFailReport, reportId: string) {
-  const body = buildPayload(code, report, reportId);
+  const failedAt = report.failedAt ?? Date.now();
+  const studentId = await resolveStudentId(report);
+  const body = buildPayload(code, report, reportId, failedAt);
   const queued: QueuedFailedUploadReport = {
     reportId,
+    studentId: studentId ?? null,
     pieceCode: code,
     stage: report.stage,
     reason: String(body.reason),
@@ -76,7 +129,7 @@ async function sendOrQueue(code: string, report: StudentUploadFailReport, report
     mediaId: body.mediaId,
     httpStatus: body.httpStatus,
     errorKey: report.errorKey,
-    at: Date.now(),
+    at: failedAt,
   };
 
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -84,44 +137,51 @@ async function sendOrQueue(code: string, report: StudentUploadFailReport, report
     return;
   }
 
-  try {
-    const ok = await postReport(code, body);
-    if (!ok) enqueueFailedUploadReport(queued);
-  } catch {
-    enqueueFailedUploadReport(queued);
-  }
+  const result = await postReport(code, body);
+  if (result.delivered) return;
+  if (result.permanentReject) return;
+  if (result.retry) enqueueFailedUploadReport(queued);
 }
 
 /** Fire-and-forget client report; queues offline and retries later. */
 export function reportStudentUploadFailed(code: string, report: StudentUploadFailReport) {
   const reportId = report.reportId ?? newFailedUploadReportId();
-  void sendOrQueue(code, report, reportId);
+  const failedAt = report.failedAt ?? Date.now();
+  void sendOrQueue(code, { ...report, failedAt }, reportId);
 }
 
 export async function flushQueuedFailedUploadReports() {
   if (typeof window === "undefined") return;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-  const queue = listQueuedFailedUploadReports();
-  const delivered: string[] = [];
-  for (const row of [...queue].reverse()) {
-    try {
-      const ok = await postReport(row.pieceCode, {
-        reportId: row.reportId,
-        stage: row.stage,
-        kind: row.kind,
-        fileSizeBytes: row.fileSizeBytes,
-        contentType: row.contentType,
-        mediaId: row.mediaId,
-        httpStatus: row.httpStatus,
-        reason: row.reason,
-        errorKey: row.errorKey,
-      });
-      if (ok) delivered.push(row.reportId);
-    } catch {
-      break;
+
+  const studentId = await currentStudentIdForUploadReports();
+  const remaining: QueuedFailedUploadReport[] = [];
+  for (const row of listQueuedFailedUploadReports()) {
+    if (studentId && row.studentId && row.studentId !== studentId) {
+      remaining.push(row);
+      continue;
     }
+    if (!row.studentId && studentId) {
+      continue;
+    }
+
+    const result = await postReport(row.pieceCode, {
+      reportId: row.reportId,
+      failedAt: row.at,
+      stage: row.stage,
+      kind: row.kind,
+      fileSizeBytes: row.fileSizeBytes,
+      contentType: row.contentType,
+      mediaId: row.mediaId,
+      httpStatus: row.httpStatus,
+      reason: row.reason,
+      errorKey: row.errorKey,
+    });
+
+    if (result.delivered || result.permanentReject) continue;
+    if (result.retry) remaining.push(row);
   }
-  if (delivered.length > 0) dequeueFailedUploadReports(delivered);
+  replaceFailedUploadQueue(remaining);
 }
 
 let flushHooksInstalled = false;

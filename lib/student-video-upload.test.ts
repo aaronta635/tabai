@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { StudentUploadPathError } from "@/lib/student-upload-path-error";
 import {
   studentUploadFailureMessage,
   uploadPutErrorKey,
@@ -31,16 +32,10 @@ describe("student video upload MIME", () => {
         uploadFailed: "failed",
       })[key] ?? key;
     expect(studentUploadFailureMessage(new TypeError("Load failed"), null, t)).toBe("Didn't send.");
-    expect(
-      studentUploadFailureMessage(
-        new Error("Upload timed out. Check your connection and try again, or try a shorter clip."),
-        null,
-        t,
-      ),
-    ).toBe("Upload timed out. Check your connection and try again, or try a shorter clip.");
-    expect(studentUploadFailureMessage(new Error("Upload timed out. Check your connection and try again, or try a shorter clip."), "timeout", t)).toBe(
+    expect(studentUploadFailureMessage(new StudentUploadPathError("uploadTimeout"), null, t)).toBe(
       "Upload timed out. Check your connection and try again, or try a shorter clip.",
     );
+    expect(studentUploadFailureMessage(new Error("sign failed"), null, t)).toBe("Didn't send.");
   });
 
   it("classifies upload errors", () => {

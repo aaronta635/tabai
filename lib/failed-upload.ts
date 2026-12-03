@@ -1,4 +1,5 @@
 import type { FailedUploadReason, FailedUploadStage, SubmissionKind } from "@prisma/client";
+import { after } from "next/server";
 import { deviceFamilyFromUserAgent } from "@/lib/failed-upload-device";
 import { tooManyFailedUploadReports } from "@/lib/failed-upload-limits";
 import { purgeOldFailedUploads } from "@/lib/failed-upload-retention";
@@ -72,21 +73,15 @@ export function alertPayloadHasNoPii(payload: FailedUploadAlertPayload) {
   );
 }
 
-function postFailedUploadWebhook(payload: FailedUploadAlertPayload) {
+export async function postFailedUploadWebhook(payload: FailedUploadAlertPayload) {
   const url = process.env.FAILED_UPLOAD_WEBHOOK_URL?.trim();
   if (!url) return;
-  void (async () => {
-    try {
-      await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(3_000),
-      });
-    } catch {
-      // Webhook failures must not block the student response path.
-    }
-  })();
+  await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(3_000),
+  });
 }
 
 export function logFailedUploadAlert(payload: FailedUploadAlertPayload) {
@@ -95,7 +90,6 @@ export function logFailedUploadAlert(payload: FailedUploadAlertPayload) {
 
 export function emitFailedUploadAlert(payload: FailedUploadAlertPayload) {
   logFailedUploadAlert(payload);
-  postFailedUploadWebhook(payload);
 }
 
 export async function latestClassIdForStudent(studentId: string) {
@@ -122,8 +116,13 @@ export async function recordFailedStudentUpload(input: {
   httpStatus?: number | null;
   storageCode?: string | null;
   clientReportId?: string | null;
+  failedAt?: Date | null;
 }) {
-  await purgeOldFailedUploads();
+  try {
+    await purgeOldFailedUploads();
+  } catch {
+    // Purge must not block recording a new failure.
+  }
 
   const clientReportId = input.clientReportId?.trim() || null;
   if (clientReportId) {
@@ -149,6 +148,7 @@ export async function recordFailedStudentUpload(input: {
   try {
     const row = await prisma.failedStudentUpload.create({
       data: {
+        ...(input.failedAt ? { createdAt: input.failedAt } : {}),
         pieceCode: input.pieceCode,
         teacherId: input.teacherId,
         studentId: input.studentId,
@@ -165,7 +165,15 @@ export async function recordFailedStudentUpload(input: {
         clientReportId,
       },
     });
-    emitFailedUploadAlert(failedUploadAlertPayload(row));
+    const payload = failedUploadAlertPayload(row);
+    emitFailedUploadAlert(payload);
+    after(async () => {
+      try {
+        await postFailedUploadWebhook(payload);
+      } catch {
+        // Webhook failures must not affect the student response.
+      }
+    });
     return row;
   } catch (error) {
     if (clientReportId && error && typeof error === "object" && "code" in error && error.code === "P2002") {

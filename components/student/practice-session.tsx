@@ -16,12 +16,17 @@ import type { SheetSyncJson } from "@/lib/score-model";
 import {
   isFetchTransportFailure,
   readUploadPutError,
-  studentUploadErrorMessage,
   studentUploadFailureMessage,
   uploadPutHeaders,
   uploadSignBody,
 } from "@/lib/student-video-upload";
 import { ensureFailedUploadReportFlush, reportStudentUploadFailed } from "@/lib/student-upload-failed-report";
+import {
+  completeStepFacingKey,
+  facingFromUploadPutKey,
+  signStepFacingKey,
+  StudentUploadPathError,
+} from "@/lib/student-upload-path-error";
 import { fetchWithServiceWait, isServiceWaitTimeout } from "@/lib/service-wait";
 import type { FailedUploadStage } from "@prisma/client";
 import { pitchCheckStillWaiting, pitchCheckTimedOut, type StudentPitchClip } from "@/lib/student-pitch";
@@ -106,11 +111,7 @@ async function submitPractice(
         signError: signed.error,
       });
     }
-    const msg =
-      signed.error === "file too large"
-        ? t("tooBig")
-        : (signed.error ?? "sign failed");
-    throw new Error(msg);
+    throw new StudentUploadPathError(signStepFacingKey(signed.error, "practice"));
   }
   if (typeof signed.signedUrl !== "string" || typeof signed.mediaId !== "string") {
     reportStudentUploadFailed(code, {
@@ -120,7 +121,7 @@ async function submitPractice(
       httpStatus: sign.status,
       signError: "sign failed",
     });
-    throw new Error("sign failed");
+    throw new StudentUploadPathError("uploadNotSent");
   }
   if (failStage) failStage.current = "put";
   const put = await fetchWithServiceWait(
@@ -142,7 +143,7 @@ async function submitPractice(
       httpStatus: put.status,
       errorKey: key,
     });
-    throw new Error(studentUploadErrorMessage(key, t));
+    throw new StudentUploadPathError(facingFromUploadPutKey(key));
   }
   if (failStage) failStage.current = "complete";
   const complete = await fetchWithServiceWait(
@@ -164,9 +165,9 @@ async function submitPractice(
       httpStatus: complete.status,
       signError: finished.error,
     });
-    throw new Error(finished.error ?? "complete failed");
+    throw new StudentUploadPathError(completeStepFacingKey(finished.error));
   }
-  if (typeof finished.submissionId !== "string") throw new Error("complete failed");
+  if (typeof finished.submissionId !== "string") throw new StudentUploadPathError("uploadNotSent");
   return finished.submissionId;
 }
 
@@ -382,6 +383,7 @@ export function PracticeSession({
           kind: "practice",
           file,
           aborted: isFetchTransportFailure(err),
+          serviceWaitTimeout: isServiceWaitTimeout(err),
         });
       }
       setError(studentUploadFailureMessage(err, null, t));

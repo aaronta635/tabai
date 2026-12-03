@@ -1,6 +1,8 @@
 import type { FailedUploadReason, FailedUploadStage } from "@prisma/client";
 import type { UploadPutErrorKey } from "@/lib/student-video-upload";
 
+export const FAILED_UPLOAD_CLIENT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
 export function reasonFromUploadPutKey(key: UploadPutErrorKey): FailedUploadReason {
   switch (key) {
     case "token":
@@ -58,4 +60,21 @@ export function parseClientReportId(value: unknown) {
   if (!trimmed) return null;
   if (!CLIENT_REPORT_ID.test(trimmed)) return undefined;
   return trimmed;
+}
+
+export function clampClientFailedAt(value: unknown, now = Date.now()): Date {
+  const floor = now - FAILED_UPLOAD_CLIENT_MAX_AGE_MS;
+  if (typeof value !== "number" || !Number.isFinite(value)) return new Date(now);
+  const ms = Math.min(now, Math.max(floor, Math.floor(value)));
+  return new Date(ms);
+}
+
+export function shouldRetryFailedUploadReport(status: number) {
+  if (status === 429) return true;
+  if (status >= 500) return true;
+  return false;
+}
+
+export function isPermanentFailedUploadReject(status: number) {
+  return status === 400 || status === 401 || status === 403 || status === 404 || status === 409;
 }

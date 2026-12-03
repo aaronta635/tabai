@@ -2,6 +2,7 @@
 
 import { isFetchTransportFailure } from "@/lib/fetch-transport-error";
 import { isServiceWaitTimeout } from "@/lib/service-wait";
+import { isStudentUploadPathError, type UploadUserFacingKey } from "@/lib/student-upload-path-error";
 
 const VIDEO_PREFIXES = new Set(["video/mp4", "video/quicktime", "video/webm", "video/x-m4v"]);
 
@@ -102,24 +103,12 @@ export async function readUploadPutError(res: Response): Promise<UploadPutErrorK
 export function studentUploadFailureMessage(
   err: unknown,
   putKey: UploadPutErrorKey | null,
-  t: (
-    k:
-      | "uploadUnsupported"
-      | "uploadTooLarge"
-      | "uploadTimeout"
-      | "uploadToken"
-      | "uploadFailed"
-      | "uploadNotSent",
-  ) => string,
+  t: (k: UploadUserFacingKey) => string,
 ): string {
   if (putKey) return studentUploadErrorMessage(putKey, t);
+  if (isStudentUploadPathError(err)) return t(err.uploadFacing);
   if (isServiceWaitTimeout(err)) return t("uploadTimeout");
   if (isFetchTransportFailure(err) || err instanceof TypeError) return t("uploadNotSent");
-  if (err instanceof Error) {
-    const msg = err.message.trim();
-    if (msg === "Load failed" || msg === "Failed to fetch") return t("uploadNotSent");
-    if (msg && msg.length <= 200) return msg;
-  }
   return t("uploadNotSent");
 }
 

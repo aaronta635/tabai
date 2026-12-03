@@ -128,7 +128,8 @@ it.each(["take", "overdub"] as const)("studio %s submits the existing signed-upl
   const fetchMock = vi.fn()
     .mockResolvedValueOnce(new Response(JSON.stringify({ signedUrl: "http://127.0.0.1/synthetic-upload", mediaId: "synthetic-media" })))
     .mockResolvedValueOnce(new Response(null, { status: 200 }))
-    .mockReturnValueOnce(pending);
+    .mockReturnValueOnce(pending)
+    .mockResolvedValue(new Response(JSON.stringify({ id: "fail_1" }), { status: 201 }));
   vi.stubGlobal("fetch", fetchMock);
   const view = renderWithIntl(<StudentUpload variant="studio" code="song1" needsProfile={false} clipUrl="/synthetic-clip.webm"
     desk={{ pieceTitle: "Exercise A", teacherName: "Teacher A", brief: null, tips: null, meta: null }} />, ["student"]);
@@ -158,7 +159,7 @@ it.each(["take", "overdub"] as const)("studio %s submits the existing signed-upl
   expect(fetchMock.mock.calls[2][0]).toBe("/api/l/song1/complete");
   expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({ mediaId: "synthetic-media", kind, note: "Synthetic note — thử lại" });
   finish(new Response(JSON.stringify({ error: "Synthetic retry error" }), { status: 500 }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Synthetic retry error");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Didn't send");
   await waitFor(() => expect(send).not.toBeDisabled());
   expect(screen.getByRole("textbox", { name: "Note to teacher" })).toHaveValue("Synthetic note — thử lại");
 });

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { StudentUploadPathError } from "@/lib/student-upload-path-error";
 import {
+  studentUploadFailureMessage,
   uploadPutErrorKey,
   uploadPutHeaders,
   uploadSignBody,
@@ -17,6 +19,23 @@ describe("student video upload MIME", () => {
     const file = { name: "take.mov", type: 'video/quicktime; codecs="hvc1"' };
     expect(videoMimeForUpload(file)).toBe("video/quicktime");
     expect(uploadPutHeaders(file, null)).toEqual({ "Content-Type": "video/quicktime" });
+  });
+
+  it("maps Safari transport errors to uploadNotSent and keeps timeout copy", () => {
+    const t = (key: string) =>
+      ({
+        uploadNotSent: "Didn't send.",
+        uploadTimeout: "Upload timed out. Check your connection and try again, or try a shorter clip.",
+        uploadUnsupported: "unsupported",
+        uploadTooLarge: "too large",
+        uploadToken: "token",
+        uploadFailed: "failed",
+      })[key] ?? key;
+    expect(studentUploadFailureMessage(new TypeError("Load failed"), null, t)).toBe("Didn't send.");
+    expect(studentUploadFailureMessage(new StudentUploadPathError("uploadTimeout"), null, t)).toBe(
+      "Upload timed out. Check your connection and try again, or try a shorter clip.",
+    );
+    expect(studentUploadFailureMessage(new Error("sign failed"), null, t)).toBe("Didn't send.");
   });
 
   it("classifies upload errors", () => {

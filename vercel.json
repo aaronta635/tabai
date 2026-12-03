@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/purge-failed-uploads",
+      "schedule": "0 16 * * *"
+    }
+  ]
+}

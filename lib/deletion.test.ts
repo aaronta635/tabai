@@ -19,6 +19,11 @@ vi.mock("@/lib/storage", () => ({
   supabaseAdmin: () => ({ auth: { admin: { deleteUser } } }),
 }));
 vi.mock("@/lib/events", () => ({ logEvent: vi.fn() }));
+const deleteFailedUploadsForStudent = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/lib/failed-upload", () => ({
+  deleteFailedUploadsForStudent,
+  deleteFailedUploadsForTeacher: vi.fn(),
+}));
 
 import { deleteStudentData } from "@/lib/deletion";
 
@@ -65,6 +70,7 @@ describe("deleteStudentData", () => {
 
     await deleteStudentData("student-1");
 
+    expect(deleteFailedUploadsForStudent).toHaveBeenCalledWith("student-1");
     expect(student.delete).toHaveBeenCalledWith({ where: { id: "student-1" } });
     expect(deleteUser).toHaveBeenCalledWith("auth-1");
     expect(event.deleteMany).toHaveBeenCalledWith({ where: { actorId: "student-1" } });

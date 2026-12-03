@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -14,12 +14,21 @@ import { isOpenAnalyze } from "@/lib/analyze-status";
 import { API_WAIT_MS, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MEDIA_PUT_WAIT_MS, PITCH_CHECK_WAIT_MS } from "@/lib/constants";
 import type { SheetSyncJson } from "@/lib/score-model";
 import {
+  isFetchTransportFailure,
   readUploadPutError,
-  studentUploadErrorMessage,
+  studentUploadFailureMessage,
   uploadPutHeaders,
   uploadSignBody,
 } from "@/lib/student-video-upload";
-import { fetchWithServiceWait } from "@/lib/service-wait";
+import { ensureFailedUploadReportFlush, reportStudentUploadFailed } from "@/lib/student-upload-failed-report";
+import {
+  completeStepFacingKey,
+  facingFromUploadPutKey,
+  signStepFacingKey,
+  StudentUploadPathError,
+} from "@/lib/student-upload-path-error";
+import { fetchWithServiceWait, isServiceWaitTimeout } from "@/lib/service-wait";
+import type { FailedUploadStage } from "@prisma/client";
 import { pitchCheckStillWaiting, pitchCheckTimedOut, type StudentPitchClip } from "@/lib/student-pitch";
 
 type JsonBag = {
@@ -69,8 +78,19 @@ async function mediaDuration(file: File) {
 async function submitPractice(
   code: string,
   file: File,
-  t: (key: "uploadUnsupported" | "uploadTooLarge" | "uploadTimeout" | "uploadToken" | "uploadFailed" | "tooBig") => string,
+  t: (
+    key:
+      | "uploadUnsupported"
+      | "uploadTooLarge"
+      | "uploadTimeout"
+      | "uploadToken"
+      | "uploadFailed"
+      | "uploadNotSent"
+      | "tooBig",
+  ) => string,
+  failStage?: { current: FailedUploadStage },
 ) {
+  if (failStage) failStage.current = "sign";
   const sign = await fetchWithServiceWait(
     `/api/l/${code}/upload-url`,
     {
@@ -82,15 +102,28 @@ async function submitPractice(
   );
   const signed = await readJson(sign);
   if (!sign.ok) {
-    const msg =
-      signed.error === "file too large"
-        ? t("tooBig")
-        : (signed.error ?? "sign failed");
-    throw new Error(msg);
+    if (signed.error !== "file too large") {
+      reportStudentUploadFailed(code, {
+        stage: "sign",
+        kind: "practice",
+        file,
+        httpStatus: sign.status,
+        signError: signed.error,
+      });
+    }
+    throw new StudentUploadPathError(signStepFacingKey(signed.error, "practice"));
   }
   if (typeof signed.signedUrl !== "string" || typeof signed.mediaId !== "string") {
-    throw new Error("sign failed");
+    reportStudentUploadFailed(code, {
+      stage: "sign",
+      kind: "practice",
+      file,
+      httpStatus: sign.status,
+      signError: "sign failed",
+    });
+    throw new StudentUploadPathError("uploadNotSent");
   }
+  if (failStage) failStage.current = "put";
   const put = await fetchWithServiceWait(
     signed.signedUrl,
     {
@@ -102,8 +135,17 @@ async function submitPractice(
   );
   if (!put.ok) {
     const key = await readUploadPutError(put);
-    throw new Error(studentUploadErrorMessage(key, t));
+    reportStudentUploadFailed(code, {
+      stage: "put",
+      kind: "practice",
+      file,
+      mediaId: signed.mediaId,
+      httpStatus: put.status,
+      errorKey: key,
+    });
+    throw new StudentUploadPathError(facingFromUploadPutKey(key));
   }
+  if (failStage) failStage.current = "complete";
   const complete = await fetchWithServiceWait(
     `/api/l/${code}/complete`,
     {
@@ -114,8 +156,18 @@ async function submitPractice(
     API_WAIT_MS,
   );
   const finished = await readJson(complete);
-  if (!complete.ok) throw new Error(finished.error ?? "complete failed");
-  if (typeof finished.submissionId !== "string") throw new Error("complete failed");
+  if (!complete.ok) {
+    reportStudentUploadFailed(code, {
+      stage: "complete",
+      kind: "practice",
+      file,
+      mediaId: signed.mediaId,
+      httpStatus: complete.status,
+      signError: finished.error,
+    });
+    throw new StudentUploadPathError(completeStepFacingKey(finished.error));
+  }
+  if (typeof finished.submissionId !== "string") throw new StudentUploadPathError("uploadNotSent");
   return finished.submissionId;
 }
 
@@ -260,7 +312,12 @@ export function PracticeSession({
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<"sign" | "upload" | "save">("sign");
   const [error, setError] = useState<string | null>(null);
+  const failStageRef = useRef<FailedUploadStage>("sign");
   const referenceUrl = tutorialUrl ?? clipUrl;
+
+  useEffect(() => {
+    ensureFailedUploadReportFlush();
+  }, []);
   const synced =
     sheetSync?.confidence === "ok" &&
     sheetSync.points.length > 0 &&
@@ -313,17 +370,34 @@ export function PracticeSession({
       // size already checked
     }
     setBusy(true);
+    failStageRef.current = "sign";
     setPhase("sign");
+    let submissionId: string;
     try {
       setPhase("upload");
-      const submissionId = await submitPractice(code, file, t);
-      setPhase("save");
+      submissionId = await submitPractice(code, file, t, failStageRef);
+    } catch (err) {
+      if (isFetchTransportFailure(err) || isServiceWaitTimeout(err)) {
+        reportStudentUploadFailed(code, {
+          stage: failStageRef.current,
+          kind: "practice",
+          file,
+          aborted: isFetchTransportFailure(err),
+          serviceWaitTimeout: isServiceWaitTimeout(err),
+        });
+      }
+      setError(studentUploadFailureMessage(err, null, t));
+      setBusy(false);
+      return;
+    }
+    setPhase("save");
+    try {
       const res = await fetchWithServiceWait(`/api/student/takes/${submissionId}/pitch`, {}, API_WAIT_MS);
       const clip = res.ok ? ((await res.json()) as StudentPitchClip) : null;
       if (clip) setClips((prev) => [clip, ...prev.filter((row) => row.id !== clip.id)]);
       setRecorderKey((key) => key + 1);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("practiceFailed"));
+    } catch {
+      setError(t("practiceFailed"));
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,9 @@
 /** Client-side video MIME for student takes (no extra copy of the file body). */
 
+import { isFetchTransportFailure } from "@/lib/fetch-transport-error";
+import { isServiceWaitTimeout } from "@/lib/service-wait";
+import { isStudentUploadPathError, type UploadUserFacingKey } from "@/lib/student-upload-path-error";
+
 const VIDEO_PREFIXES = new Set(["video/mp4", "video/quicktime", "video/webm", "video/x-m4v"]);
 
 /** Drop codec parameters iOS sometimes adds to Content-Type on the signed PUT. */
@@ -95,3 +99,17 @@ export async function readUploadPutError(res: Response): Promise<UploadPutErrorK
   const body = (await res.text().catch(() => "")).slice(0, 240);
   return uploadPutErrorKey(res.status, body || res.statusText);
 }
+
+export function studentUploadFailureMessage(
+  err: unknown,
+  putKey: UploadPutErrorKey | null,
+  t: (k: UploadUserFacingKey) => string,
+): string {
+  if (putKey) return studentUploadErrorMessage(putKey, t);
+  if (isStudentUploadPathError(err)) return t(err.uploadFacing);
+  if (isServiceWaitTimeout(err)) return t("uploadTimeout");
+  if (isFetchTransportFailure(err) || err instanceof TypeError) return t("uploadNotSent");
+  return t("uploadNotSent");
+}
+
+export { isFetchTransportFailure };
